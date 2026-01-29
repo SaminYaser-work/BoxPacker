@@ -6,68 +6,64 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
+namespace SaminYaser\BoxPacker;
 
 use function count;
 
 /**
  * A version of the packer that swallows internal exceptions.
  */
-class InfalliblePacker extends Packer
-{
-    protected ItemList $unpackedItems;
+class InfalliblePacker extends Packer {
 
-    public function __construct()
-    {
-        $this->unpackedItems = new ItemList();
-        parent::__construct();
-    }
+	protected ItemList $unpackedItems;
 
-    /**
-     * Return the items that couldn't be packed.
-     */
-    public function getUnpackedItems(): ItemList
-    {
-        return $this->unpackedItems;
-    }
+	public function __construct() {
+		$this->unpackedItems = new ItemList();
+		parent::__construct();
+	}
 
-    /**
-     * {@inheritdoc}
-     */
-    public function pack(): PackedBoxList
-    {
-        $this->sanityPrecheck();
-        while (true) {
-            try {
-                return parent::pack();
-            } catch (NoBoxesAvailableException $e) {
-                $this->unpackedItems->insert($e->getItem());
-                $this->items->remove($e->getItem());
-            }
-        }
-    }
+	/**
+	 * Return the items that couldn't be packed.
+	 */
+	public function getUnpackedItems(): ItemList {
+		return $this->unpackedItems;
+	}
 
-    private function sanityPrecheck(): void
-    {
-        $cache = [];
+	/**
+	 * {@inheritdoc}
+	 */
+	public function pack(): PackedBoxList {
+		$this->sanityPrecheck();
+		while ( true ) {
+			try {
+				return parent::pack();
+			} catch ( NoBoxesAvailableException $e ) {
+				$this->unpackedItems->insert( $e->getItem() );
+				$this->items->remove( $e->getItem() );
+			}
+		}
+	}
 
-        foreach ($this->items as $item) {
-            $cacheKey = $item->getWidth() .
-                '|' .
-                $item->getLength() .
-                '|' .
-                $item->getDepth() .
-                '|' .
-                ($item->getKeepFlat() ? '2D' : '3D');
+	private function sanityPrecheck(): void {
+		$cache = array();
 
-            foreach ($this->boxes as $box) {
-                if ($item->getWeight() <= ($box->getMaxWeight() - $box->getEmptyWeight()) && (isset($cache[$cacheKey]) || (count((new OrientatedItemFactory($box))->getPossibleOrientations($item, null, $box->getInnerWidth(), $box->getInnerLength(), $box->getInnerDepth(), 0, 0, 0, new PackedItemList())) > 0))) {
-                    $cache[$cacheKey] = true;
-                    continue 2;
-                }
-            }
-            $this->unpackedItems->insert($item);
-            $this->items->remove($item);
-        }
-    }
+		foreach ( $this->items as $item ) {
+			$cacheKey = $item->getWidth() .
+				'|' .
+				$item->getLength() .
+				'|' .
+				$item->getDepth() .
+				'|' .
+				( $item->getKeepFlat() ? '2D' : '3D' );
+
+			foreach ( $this->boxes as $box ) {
+				if ( $item->getWeight() <= ( $box->getMaxWeight() - $box->getEmptyWeight() ) && ( isset( $cache[ $cacheKey ] ) || ( count( ( new OrientatedItemFactory( $box ) )->getPossibleOrientations( $item, null, $box->getInnerWidth(), $box->getInnerLength(), $box->getInnerDepth(), 0, 0, 0, new PackedItemList() ) ) > 0 ) ) ) {
+					$cache[ $cacheKey ] = true;
+					continue 2;
+				}
+			}
+			$this->unpackedItems->insert( $item );
+			$this->items->remove( $item );
+		}
+	}
 }

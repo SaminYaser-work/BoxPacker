@@ -6,7 +6,7 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
+namespace SaminYaser\BoxPacker;
 
 use ArrayIterator;
 use IteratorAggregate;
@@ -17,51 +17,47 @@ use function usort;
 /**
  * List of boxes available to put items into, ordered by volume.
  */
-class BoxList implements IteratorAggregate
-{
-    /**
-     * @var Box[]
-     */
-    private array $list = [];
+class BoxList implements IteratorAggregate {
 
-    private bool $isSorted = false;
+	/**
+	 * @var Box[]
+	 */
+	private array $list = array();
 
-    private BoxSorter $sorter;
+	private bool $isSorted = false;
 
-    public function __construct(BoxSorter $sorter = null)
-    {
-        $this->sorter = $sorter ?: new DefaultBoxSorter();
-    }
+	private BoxSorter $sorter;
 
-    /**
-     * Do a bulk create.
-     *
-     * @param Box[] $boxes
-     */
-    public static function fromArray(array $boxes, bool $preSorted = false): self
-    {
-        $list = new self();
-        $list->list = $boxes;
-        $list->isSorted = $preSorted;
+	public function __construct( BoxSorter $sorter = null ) {
+		$this->sorter = $sorter ?: new DefaultBoxSorter();
+	}
 
-        return $list;
-    }
+	/**
+	 * Do a bulk create.
+	 *
+	 * @param Box[] $boxes
+	 */
+	public static function fromArray( array $boxes, bool $preSorted = false ): self {
+		$list           = new self();
+		$list->list     = $boxes;
+		$list->isSorted = $preSorted;
 
-    /**
-     * @return Traversable<Box>
-     */
-    public function getIterator(): Traversable
-    {
-        if (!$this->isSorted) {
-            usort($this->list, [$this->sorter, 'compare']);
-            $this->isSorted = true;
-        }
+		return $list;
+	}
 
-        return new ArrayIterator($this->list);
-    }
+	/**
+	 * @return Traversable<Box>
+	 */
+	public function getIterator(): Traversable {
+		if ( ! $this->isSorted ) {
+			usort( $this->list, array( $this->sorter, 'compare' ) );
+			$this->isSorted = true;
+		}
 
-    public function insert(Box $item): void
-    {
-        $this->list[] = $item;
-    }
+		return new ArrayIterator( $this->list );
+	}
+
+	public function insert( Box $item ): void {
+		$this->list[] = $item;
+	}
 }

@@ -6,9 +6,7 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
-
-
+namespace SaminYaser\BoxPacker;
 
 use function array_filter;
 use function count;
@@ -19,220 +17,218 @@ use function usort;
  *
  * @internal
  */
-class OrientatedItemFactory
-{
+class OrientatedItemFactory {
 
-    protected Box $box;
 
-    /**
-     * Whether the packer is in single-pass mode.
-     */
-    protected bool $singlePassMode = false;
+	protected Box $box;
 
-    protected bool $boxIsRotated = false;
+	/**
+	 * Whether the packer is in single-pass mode.
+	 */
+	protected bool $singlePassMode = false;
 
-    /**
-     * @var array<string, bool>
-     */
-    protected static array $emptyBoxStableItemOrientationCache = [];
+	protected bool $boxIsRotated = false;
 
-    public function __construct(Box $box)
-    {
-        $this->box = $box;
-    }
+	/**
+	 * @var array<string, bool>
+	 */
+	protected static array $emptyBoxStableItemOrientationCache = array();
 
-    public function setSinglePassMode(bool $singlePassMode): void
-    {
-        $this->singlePassMode = $singlePassMode;
-    }
+	public function __construct( Box $box ) {
+		$this->box = $box;
+	}
 
-    public function setBoxIsRotated(bool $boxIsRotated): void
-    {
-        $this->boxIsRotated = $boxIsRotated;
-    }
+	public function setSinglePassMode( bool $singlePassMode ): void {
+		$this->singlePassMode = $singlePassMode;
+	}
 
-    /**
-     * Get the best orientation for an item.
-     */
-    public function getBestOrientation(
-        Item $item,
-        ?OrientatedItem $prevItem,
-        ItemList $nextItems,
-        int $widthLeft,
-        int $lengthLeft,
-        int $depthLeft,
-        int $rowLength,
-        int $x,
-        int $y,
-        int $z,
-        PackedItemList $prevPackedItemList,
-        bool $considerStability
-    ): ?OrientatedItem {
-        $possibleOrientations = $this->getPossibleOrientations($item, $prevItem, $widthLeft, $lengthLeft, $depthLeft, $x, $y, $z, $prevPackedItemList);
-        $usableOrientations = $considerStability ? $this->getUsableOrientations($item, $possibleOrientations) : $possibleOrientations;
+	public function setBoxIsRotated( bool $boxIsRotated ): void {
+		$this->boxIsRotated = $boxIsRotated;
+	}
 
-        if (empty($usableOrientations)) {
-            return null;
-        }
+	/**
+	 * Get the best orientation for an item.
+	 */
+	public function getBestOrientation(
+		Item $item,
+		?OrientatedItem $prevItem,
+		ItemList $nextItems,
+		int $widthLeft,
+		int $lengthLeft,
+		int $depthLeft,
+		int $rowLength,
+		int $x,
+		int $y,
+		int $z,
+		PackedItemList $prevPackedItemList,
+		bool $considerStability
+	): ?OrientatedItem {
+		$possibleOrientations = $this->getPossibleOrientations( $item, $prevItem, $widthLeft, $lengthLeft, $depthLeft, $x, $y, $z, $prevPackedItemList );
+		$usableOrientations   = $considerStability ? $this->getUsableOrientations( $item, $possibleOrientations ) : $possibleOrientations;
 
-        $sorter = new OrientatedItemSorter($this, $this->singlePassMode, $widthLeft, $lengthLeft, $depthLeft, $nextItems, $rowLength, $x, $y, $z, $prevPackedItemList);
-        usort($usableOrientations, $sorter);
+		if ( empty( $usableOrientations ) ) {
+			return null;
+		}
 
-        return $usableOrientations[0];
-    }
+		$sorter = new OrientatedItemSorter( $this, $this->singlePassMode, $widthLeft, $lengthLeft, $depthLeft, $nextItems, $rowLength, $x, $y, $z, $prevPackedItemList );
+		usort( $usableOrientations, $sorter );
 
-    /**
-     * Find all possible orientations for an item.
-     *
-     * @return OrientatedItem[]
-     */
-    public function getPossibleOrientations(
-        Item $item,
-        ?OrientatedItem $prevItem,
-        int $widthLeft,
-        int $lengthLeft,
-        int $depthLeft,
-        int $x,
-        int $y,
-        int $z,
-        PackedItemList $prevPackedItemList
-    ): array {
-        $permutations = $this->generatePermutations($item, $prevItem);
+		return $usableOrientations[0];
+	}
 
-        // remove any that simply don't fit
-        $orientations = [];
-        foreach ($permutations as $dimensions) {
-            if ($dimensions[0] <= $widthLeft && $dimensions[1] <= $lengthLeft && $dimensions[2] <= $depthLeft) {
-                $orientations[] = new OrientatedItem($item, $dimensions[0], $dimensions[1], $dimensions[2]);
-            }
-        }
+	/**
+	 * Find all possible orientations for an item.
+	 *
+	 * @return OrientatedItem[]
+	 */
+	public function getPossibleOrientations(
+		Item $item,
+		?OrientatedItem $prevItem,
+		int $widthLeft,
+		int $lengthLeft,
+		int $depthLeft,
+		int $x,
+		int $y,
+		int $z,
+		PackedItemList $prevPackedItemList
+	): array {
+		$permutations = $this->generatePermutations( $item, $prevItem );
 
-        if ($item instanceof ConstrainedPlacementItem && !$this->box instanceof WorkingVolume) {
-            $orientations = array_filter($orientations, function (OrientatedItem $i) use ($x, $y, $z, $prevPackedItemList): bool {
-                /** @var ConstrainedPlacementItem $constrainedItem */
-                $constrainedItem = $i->getItem();
+		// remove any that simply don't fit
+		$orientations = array();
+		foreach ( $permutations as $dimensions ) {
+			if ( $dimensions[0] <= $widthLeft && $dimensions[1] <= $lengthLeft && $dimensions[2] <= $depthLeft ) {
+				$orientations[] = new OrientatedItem( $item, $dimensions[0], $dimensions[1], $dimensions[2] );
+			}
+		}
 
-                if ($this->boxIsRotated) {
-                    $rotatedPrevPackedItemList = new PackedItemList();
-                    foreach ($prevPackedItemList as $prevPackedItem) {
-                        $rotatedPrevPackedItemList->insert(new PackedItem($prevPackedItem->getItem(), $prevPackedItem->getY(), $prevPackedItem->getX(), $prevPackedItem->getZ(), $prevPackedItem->getLength(), $prevPackedItem->getWidth(), $prevPackedItem->getDepth()));
-                    }
+		if ( $item instanceof ConstrainedPlacementItem && ! $this->box instanceof WorkingVolume ) {
+			$orientations = array_filter(
+				$orientations,
+				function ( OrientatedItem $i ) use ( $x, $y, $z, $prevPackedItemList ): bool {
+					/** @var ConstrainedPlacementItem $constrainedItem */
+					$constrainedItem = $i->getItem();
 
-                    return $constrainedItem->canBePacked($this->box, $rotatedPrevPackedItemList, $y, $x, $z, $i->getLength(), $i->getWidth(), $i->getDepth());
-                } else {
-                    return $constrainedItem->canBePacked($this->box, $prevPackedItemList, $x, $y, $z, $i->getWidth(), $i->getLength(), $i->getDepth());
-                }
-            });
-        }
+					if ( $this->boxIsRotated ) {
+						$rotatedPrevPackedItemList = new PackedItemList();
+						foreach ( $prevPackedItemList as $prevPackedItem ) {
+							$rotatedPrevPackedItemList->insert( new PackedItem( $prevPackedItem->getItem(), $prevPackedItem->getY(), $prevPackedItem->getX(), $prevPackedItem->getZ(), $prevPackedItem->getLength(), $prevPackedItem->getWidth(), $prevPackedItem->getDepth() ) );
+						}
 
-        return $orientations;
-    }
+						return $constrainedItem->canBePacked( $this->box, $rotatedPrevPackedItemList, $y, $x, $z, $i->getLength(), $i->getWidth(), $i->getDepth() );
+					} else {
+						return $constrainedItem->canBePacked( $this->box, $prevPackedItemList, $x, $y, $z, $i->getWidth(), $i->getLength(), $i->getDepth() );
+					}
+				}
+			);
+		}
 
-    /**
-     * @param  OrientatedItem[] $possibleOrientations
-     * @return OrientatedItem[]
-     */
-    protected function getUsableOrientations(
-        Item $item,
-        array $possibleOrientations
-    ): array {
-        $stableOrientations = $unstableOrientations = [];
+		return $orientations;
+	}
 
-        // Divide possible orientations into stable (low centre of gravity) and unstable (high centre of gravity)
-        foreach ($possibleOrientations as $orientation) {
-            if ($orientation->isStable() || $this->box->getInnerDepth() === $orientation->getDepth()) {
-                $stableOrientations[] = $orientation;
-            } else {
-                $unstableOrientations[] = $orientation;
-            }
-        }
+	/**
+	 * @param  OrientatedItem[] $possibleOrientations
+	 * @return OrientatedItem[]
+	 */
+	protected function getUsableOrientations(
+		Item $item,
+		array $possibleOrientations
+	): array {
+		$stableOrientations = $unstableOrientations = array();
 
-        /*
-         * We prefer to use stable orientations only, but allow unstable ones if
-         * the item doesn't fit in the box any other way
-         */
-        if (count($stableOrientations) > 0) {
-            return $stableOrientations;
-        }
+		// Divide possible orientations into stable (low centre of gravity) and unstable (high centre of gravity)
+		foreach ( $possibleOrientations as $orientation ) {
+			if ( $orientation->isStable() || $this->box->getInnerDepth() === $orientation->getDepth() ) {
+				$stableOrientations[] = $orientation;
+			} else {
+				$unstableOrientations[] = $orientation;
+			}
+		}
 
-        if ((count($unstableOrientations) > 0) && !$this->hasStableOrientationsInEmptyBox($item)) {
-            return $unstableOrientations;
-        }
+		/*
+		 * We prefer to use stable orientations only, but allow unstable ones if
+		 * the item doesn't fit in the box any other way
+		 */
+		if ( count( $stableOrientations ) > 0 ) {
+			return $stableOrientations;
+		}
 
-        return [];
-    }
+		if ( ( count( $unstableOrientations ) > 0 ) && ! $this->hasStableOrientationsInEmptyBox( $item ) ) {
+			return $unstableOrientations;
+		}
 
-    /**
-     * Return the orientations for this item if it were to be placed into the box with nothing else.
-     */
-    protected function hasStableOrientationsInEmptyBox(Item $item): bool
-    {
-        $cacheKey = $item->getWidth() .
-            '|' .
-            $item->getLength() .
-            '|' .
-            $item->getDepth() .
-            '|' .
-            ($item->getKeepFlat() ? '2D' : '3D') .
-            '|' .
-            $this->box->getInnerWidth() .
-            '|' .
-            $this->box->getInnerLength() .
-            '|' .
-            $this->box->getInnerDepth();
+		return array();
+	}
 
-        if (isset(static::$emptyBoxStableItemOrientationCache[$cacheKey])) {
-            return static::$emptyBoxStableItemOrientationCache[$cacheKey];
-        }
+	/**
+	 * Return the orientations for this item if it were to be placed into the box with nothing else.
+	 */
+	protected function hasStableOrientationsInEmptyBox( Item $item ): bool {
+		$cacheKey = $item->getWidth() .
+			'|' .
+			$item->getLength() .
+			'|' .
+			$item->getDepth() .
+			'|' .
+			( $item->getKeepFlat() ? '2D' : '3D' ) .
+			'|' .
+			$this->box->getInnerWidth() .
+			'|' .
+			$this->box->getInnerLength() .
+			'|' .
+			$this->box->getInnerDepth();
 
-        $orientations = $this->getPossibleOrientations(
-            $item,
-            null,
-            $this->box->getInnerWidth(),
-            $this->box->getInnerLength(),
-            $this->box->getInnerDepth(),
-            0,
-            0,
-            0,
-            new PackedItemList()
-        );
+		if ( isset( static::$emptyBoxStableItemOrientationCache[ $cacheKey ] ) ) {
+			return static::$emptyBoxStableItemOrientationCache[ $cacheKey ];
+		}
 
-        $stableOrientations = array_filter(
-            $orientations,
-            static fn (OrientatedItem $orientation) => $orientation->isStable()
-        );
-        static::$emptyBoxStableItemOrientationCache[$cacheKey] = count($stableOrientations) > 0;
+		$orientations = $this->getPossibleOrientations(
+			$item,
+			null,
+			$this->box->getInnerWidth(),
+			$this->box->getInnerLength(),
+			$this->box->getInnerDepth(),
+			0,
+			0,
+			0,
+			new PackedItemList()
+		);
 
-        return static::$emptyBoxStableItemOrientationCache[$cacheKey];
-    }
+		$stableOrientations                                      = array_filter(
+			$orientations,
+			static fn ( OrientatedItem $orientation ) => $orientation->isStable()
+		);
+		static::$emptyBoxStableItemOrientationCache[ $cacheKey ] = count( $stableOrientations ) > 0;
 
-    /**
-     * @return array<array<int>>
-     */
-    private function generatePermutations(Item $item, ?OrientatedItem $prevItem): array
-    {
-        // Special case items that are the same as what we just packed - keep orientation
-        if ($prevItem && $prevItem->isSameDimensions($item)) {
-            return [[$prevItem->getWidth(), $prevItem->getLength(), $prevItem->getDepth()]];
-        }
+		return static::$emptyBoxStableItemOrientationCache[ $cacheKey ];
+	}
 
-        $permutations = [];
-        $w = $item->getWidth();
-        $l = $item->getLength();
-        $d = $item->getDepth();
+	/**
+	 * @return array<array<int>>
+	 */
+	private function generatePermutations( Item $item, ?OrientatedItem $prevItem ): array {
+		// Special case items that are the same as what we just packed - keep orientation
+		if ( $prevItem && $prevItem->isSameDimensions( $item ) ) {
+			return array( array( $prevItem->getWidth(), $prevItem->getLength(), $prevItem->getDepth() ) );
+		}
 
-        // simple 2D rotation
-        $permutations[$w . '|' . $l . '|' . $d] = [$w, $l, $d];
-        $permutations[$l . '|' . $w . '|' . $d] = [$l, $w, $d];
+		$permutations = array();
+		$w            = $item->getWidth();
+		$l            = $item->getLength();
+		$d            = $item->getDepth();
 
-        // add 3D rotation if we're allowed
-        if (!$item->getKeepFlat()) {
-            $permutations[$w . '|' . $d . '|' . $l] = [$w, $d, $l];
-            $permutations[$l . '|' . $d . '|' . $w] = [$l, $d, $w];
-            $permutations[$d . '|' . $w . '|' . $l] = [$d, $w, $l];
-            $permutations[$d . '|' . $l . '|' . $w] = [$d, $l, $w];
-        }
+		// simple 2D rotation
+		$permutations[ $w . '|' . $l . '|' . $d ] = array( $w, $l, $d );
+		$permutations[ $l . '|' . $w . '|' . $d ] = array( $l, $w, $d );
 
-        return $permutations;
-    }
+		// add 3D rotation if we're allowed
+		if ( ! $item->getKeepFlat() ) {
+			$permutations[ $w . '|' . $d . '|' . $l ] = array( $w, $d, $l );
+			$permutations[ $l . '|' . $d . '|' . $w ] = array( $l, $d, $w );
+			$permutations[ $d . '|' . $w . '|' . $l ] = array( $d, $w, $l );
+			$permutations[ $d . '|' . $l . '|' . $w ] = array( $d, $l, $w );
+		}
+
+		return $permutations;
+	}
 }

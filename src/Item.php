@@ -6,40 +6,40 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
+namespace SaminYaser\BoxPacker;
 
 /**
  * An item to be packed.
  */
-interface Item
-{
-    /**
-     * Item SKU etc.
-     */
-    public function getDescription(): string;
+interface Item {
 
-    /**
-     * Item width in mm.
-     */
-    public function getWidth(): int;
+	/**
+	 * Item SKU etc.
+	 */
+	public function getDescription(): string;
 
-    /**
-     * Item length in mm.
-     */
-    public function getLength(): int;
+	/**
+	 * Item width in mm.
+	 */
+	public function getWidth(): int;
 
-    /**
-     * Item depth in mm.
-     */
-    public function getDepth(): int;
+	/**
+	 * Item length in mm.
+	 */
+	public function getLength(): int;
 
-    /**
-     * Item weight in g.
-     */
-    public function getWeight(): int;
+	/**
+	 * Item depth in mm.
+	 */
+	public function getDepth(): int;
 
-    /**
-     * Does this item need to be kept flat / packed "this way up"?
-     */
-    public function getKeepFlat(): bool;
+	/**
+	 * Item weight in g.
+	 */
+	public function getWeight(): int;
+
+	/**
+	 * Does this item need to be kept flat / packed "this way up"?
+	 */
+	public function getKeepFlat(): bool;
 }

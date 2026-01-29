@@ -6,7 +6,7 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
+namespace SaminYaser\BoxPacker;
 
 /**
  * An item to be packed where additional constraints need to be considered. Only implement this interface if you actually
@@ -14,10 +14,10 @@ namespace DVDoug\BoxPacker;
  *
  * @deprecated use ConstrainedPlacementItem instead which has additional flexibility
  */
-interface ConstrainedItem extends Item
-{
-    /**
-     * Hook for user implementation of item-specific constraints, e.g. max <x> batteries per box.
-     */
-    public function canBePackedInBox(PackedItemList $alreadyPackedItems, Box $box): bool;
+interface ConstrainedItem extends Item {
+
+	/**
+	 * Hook for user implementation of item-specific constraints, e.g. max <x> batteries per box.
+	 */
+	public function canBePackedInBox( PackedItemList $alreadyPackedItems, Box $box ): bool;
 }

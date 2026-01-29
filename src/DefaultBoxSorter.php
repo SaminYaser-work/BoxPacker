@@ -6,27 +6,26 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
+namespace SaminYaser\BoxPacker;
 
-class DefaultBoxSorter implements BoxSorter
-{
-    public function compare(Box $boxA, Box $boxB): int
-    {
-        $boxAVolume = $boxA->getInnerWidth() * $boxA->getInnerLength() * $boxA->getInnerDepth();
-        $boxBVolume = $boxB->getInnerWidth() * $boxB->getInnerLength() * $boxB->getInnerDepth();
+class DefaultBoxSorter implements BoxSorter {
 
-        $volumeDecider = $boxAVolume <=> $boxBVolume; // try smallest box first
+	public function compare( Box $boxA, Box $boxB ): int {
+		$boxAVolume = $boxA->getInnerWidth() * $boxA->getInnerLength() * $boxA->getInnerDepth();
+		$boxBVolume = $boxB->getInnerWidth() * $boxB->getInnerLength() * $boxB->getInnerDepth();
 
-        if ($volumeDecider !== 0) {
-            return $volumeDecider;
-        }
+		$volumeDecider = $boxAVolume <=> $boxBVolume; // try smallest box first
 
-        $emptyWeightDecider = $boxA->getEmptyWeight() <=> $boxB->getEmptyWeight(); // with smallest empty weight
-        if ($emptyWeightDecider !== 0) {
-            return $emptyWeightDecider;
-        }
+		if ( $volumeDecider !== 0 ) {
+			return $volumeDecider;
+		}
 
-        // maximum weight capacity as fallback decider
-        return ($boxA->getMaxWeight() - $boxA->getEmptyWeight()) <=> ($boxB->getMaxWeight() - $boxB->getEmptyWeight());
-    }
+		$emptyWeightDecider = $boxA->getEmptyWeight() <=> $boxB->getEmptyWeight(); // with smallest empty weight
+		if ( $emptyWeightDecider !== 0 ) {
+			return $emptyWeightDecider;
+		}
+
+		// maximum weight capacity as fallback decider
+		return ( $boxA->getMaxWeight() - $boxA->getEmptyWeight() ) <=> ( $boxB->getMaxWeight() - $boxB->getEmptyWeight() );
+	}
 }

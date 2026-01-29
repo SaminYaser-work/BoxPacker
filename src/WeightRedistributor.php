@@ -6,8 +6,7 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
-
+namespace SaminYaser\BoxPacker;
 
 use SplObjectStorage;
 
@@ -22,165 +21,162 @@ use function assert;
 
 /**
  * Actual packer.
+ *
  * @internal
  */
-class WeightRedistributor
-{
+class WeightRedistributor {
 
-    private BoxList $boxes;
 
-    /**
-     * @var SplObjectStorage<Box, int>
-     */
-    private SplObjectStorage $boxQuantitiesAvailable;
+	private BoxList $boxes;
 
-    private PackedBoxSorter $packedBoxSorter;
+	/**
+	 * @var SplObjectStorage<Box, int>
+	 */
+	private SplObjectStorage $boxQuantitiesAvailable;
 
-    public function __construct(BoxList $boxList, PackedBoxSorter $packedBoxSorter, SplObjectStorage $boxQuantitiesAvailable)
-    {
-        $this->boxes = $boxList;
-        $this->packedBoxSorter = $packedBoxSorter;
-        $this->boxQuantitiesAvailable = $boxQuantitiesAvailable;
-    }
+	private PackedBoxSorter $packedBoxSorter;
 
-    /**
-     * Given a solution set of packed boxes, repack them to achieve optimum weight distribution.
-     */
-    public function redistributeWeight(PackedBoxList $originalBoxes): PackedBoxList
-    {
-        $targetWeight = $originalBoxes->getMeanItemWeight();
+	public function __construct( BoxList $boxList, PackedBoxSorter $packedBoxSorter, SplObjectStorage $boxQuantitiesAvailable ) {
+		$this->boxes                  = $boxList;
+		$this->packedBoxSorter        = $packedBoxSorter;
+		$this->boxQuantitiesAvailable = $boxQuantitiesAvailable;
+	}
 
-        $boxes = iterator_to_array($originalBoxes);
+	/**
+	 * Given a solution set of packed boxes, repack them to achieve optimum weight distribution.
+	 */
+	public function redistributeWeight( PackedBoxList $originalBoxes ): PackedBoxList {
+		$targetWeight = $originalBoxes->getMeanItemWeight();
 
-        usort($boxes, static fn (PackedBox $boxA, PackedBox $boxB) => $boxB->getWeight() <=> $boxA->getWeight());
+		$boxes = iterator_to_array( $originalBoxes );
 
-        do {
-            $iterationSuccessful = false;
+		usort( $boxes, static fn ( PackedBox $boxA, PackedBox $boxB ) => $boxB->getWeight() <=> $boxA->getWeight() );
 
-            foreach ($boxes as $a => &$boxA) {
-                foreach ($boxes as $b => &$boxB) {
-                    if ($b <= $a || $boxA->getWeight() === $boxB->getWeight()) {
-                        continue; // no need to evaluate
-                    }
+		do {
+			$iterationSuccessful = false;
 
-                    $iterationSuccessful = $this->equaliseWeight($boxA, $boxB, $targetWeight);
-                    if ($iterationSuccessful) {
-                        $boxes = array_filter($boxes, static fn (?PackedBox $box) => $box instanceof PackedBox); // remove any now-empty boxes from the list
-                        break 2;
-                    }
-                }
-            }
-        } while ($iterationSuccessful);
+			foreach ( $boxes as $a => &$boxA ) {
+				foreach ( $boxes as $b => &$boxB ) {
+					if ( $b <= $a || $boxA->getWeight() === $boxB->getWeight() ) {
+						continue; // no need to evaluate
+					}
 
-        // Combine back into a single list
-        $packedBoxes = new PackedBoxList($this->packedBoxSorter);
-        $packedBoxes->insertFromArray($boxes);
+					$iterationSuccessful = $this->equaliseWeight( $boxA, $boxB, $targetWeight );
+					if ( $iterationSuccessful ) {
+						$boxes = array_filter( $boxes, static fn ( ?PackedBox $box ) => $box instanceof PackedBox ); // remove any now-empty boxes from the list
+						break 2;
+					}
+				}
+			}
+		} while ( $iterationSuccessful );
 
-        return $packedBoxes;
-    }
+		// Combine back into a single list
+		$packedBoxes = new PackedBoxList( $this->packedBoxSorter );
+		$packedBoxes->insertFromArray( $boxes );
 
-    /**
-     * Attempt to equalise weight distribution between 2 boxes.
-     *
-     * @return bool was the weight rebalanced?
-     */
-    private function equaliseWeight(PackedBox &$boxA, PackedBox &$boxB, float $targetWeight): bool
-    {
-        $anyIterationSuccessful = false;
+		return $packedBoxes;
+	}
 
-        if ($boxA->getWeight() > $boxB->getWeight()) {
-            $overWeightBox = $boxA;
-            $underWeightBox = $boxB;
-        } else {
-            $overWeightBox = $boxB;
-            $underWeightBox = $boxA;
-        }
+	/**
+	 * Attempt to equalise weight distribution between 2 boxes.
+	 *
+	 * @return bool was the weight rebalanced?
+	 */
+	private function equaliseWeight( PackedBox &$boxA, PackedBox &$boxB, float $targetWeight ): bool {
+		$anyIterationSuccessful = false;
 
-        $overWeightBoxItems = $overWeightBox->getItems()->asItemArray();
-        $underWeightBoxItems = $underWeightBox->getItems()->asItemArray();
+		if ( $boxA->getWeight() > $boxB->getWeight() ) {
+			$overWeightBox  = $boxA;
+			$underWeightBox = $boxB;
+		} else {
+			$overWeightBox  = $boxB;
+			$underWeightBox = $boxA;
+		}
 
-        foreach ($overWeightBoxItems as $key => $overWeightItem) {
-            if (!self::wouldRepackActuallyHelp($overWeightBoxItems, $overWeightItem, $underWeightBoxItems, $targetWeight)) {
-                continue; // moving this item would harm more than help
-            }
+		$overWeightBoxItems  = $overWeightBox->getItems()->asItemArray();
+		$underWeightBoxItems = $underWeightBox->getItems()->asItemArray();
 
-            $newLighterBoxes = $this->doVolumeRepack(array_merge($underWeightBoxItems, [$overWeightItem]), $underWeightBox->getBox());
-            if ($newLighterBoxes->count() !== 1) {
-                continue; // only want to move this item if it still fits in a single box
-            }
+		foreach ( $overWeightBoxItems as $key => $overWeightItem ) {
+			if ( ! self::wouldRepackActuallyHelp( $overWeightBoxItems, $overWeightItem, $underWeightBoxItems, $targetWeight ) ) {
+				continue; // moving this item would harm more than help
+			}
 
-            $underWeightBoxItems[] = $overWeightItem;
+			$newLighterBoxes = $this->doVolumeRepack( array_merge( $underWeightBoxItems, array( $overWeightItem ) ), $underWeightBox->getBox() );
+			if ( $newLighterBoxes->count() !== 1 ) {
+				continue; // only want to move this item if it still fits in a single box
+			}
 
-            if (count($overWeightBoxItems) === 1) { // sometimes a repack can be efficient enough to eliminate a box
-                $boxB = $newLighterBoxes->top();
-                $boxA = null;
-                $this->boxQuantitiesAvailable[$underWeightBox->getBox()] = $this->boxQuantitiesAvailable[$underWeightBox->getBox()] - 1;
-                $this->boxQuantitiesAvailable[$overWeightBox->getBox()] = $this->boxQuantitiesAvailable[$overWeightBox->getBox()] + 1;
+			$underWeightBoxItems[] = $overWeightItem;
 
-                return true;
-            }
+			if ( count( $overWeightBoxItems ) === 1 ) { // sometimes a repack can be efficient enough to eliminate a box
+				$boxB = $newLighterBoxes->top();
+				$boxA = null;
+				$this->boxQuantitiesAvailable[ $underWeightBox->getBox() ] = $this->boxQuantitiesAvailable[ $underWeightBox->getBox() ] - 1;
+				$this->boxQuantitiesAvailable[ $overWeightBox->getBox() ]  = $this->boxQuantitiesAvailable[ $overWeightBox->getBox() ] + 1;
 
-            unset($overWeightBoxItems[$key]);
-            $newHeavierBoxes = $this->doVolumeRepack($overWeightBoxItems, $overWeightBox->getBox());
-            if (count($newHeavierBoxes) !== 1) {
-                assert(true, 'Could not pack n-1 items into box, even though n were previously in it');
-                continue;
-            }
+				return true;
+			}
 
-            $this->boxQuantitiesAvailable[$overWeightBox->getBox()] = $this->boxQuantitiesAvailable[$overWeightBox->getBox()] + 1;
-            $this->boxQuantitiesAvailable[$underWeightBox->getBox()] = $this->boxQuantitiesAvailable[$underWeightBox->getBox()] + 1;
-            $this->boxQuantitiesAvailable[$newHeavierBoxes->top()->getBox()] = $this->boxQuantitiesAvailable[$newHeavierBoxes->top()->getBox()] - 1;
-            $this->boxQuantitiesAvailable[$newLighterBoxes->top()->getBox()] = $this->boxQuantitiesAvailable[$newLighterBoxes->top()->getBox()] - 1;
-            $underWeightBox = $boxB = $newLighterBoxes->top();
-            $overWeightBox = $boxA = $newHeavierBoxes->top();
+			unset( $overWeightBoxItems[ $key ] );
+			$newHeavierBoxes = $this->doVolumeRepack( $overWeightBoxItems, $overWeightBox->getBox() );
+			if ( count( $newHeavierBoxes ) !== 1 ) {
+				assert( true, 'Could not pack n-1 items into box, even though n were previously in it' );
+				continue;
+			}
 
-            $anyIterationSuccessful = true;
-        }
+			$this->boxQuantitiesAvailable[ $overWeightBox->getBox() ]          = $this->boxQuantitiesAvailable[ $overWeightBox->getBox() ] + 1;
+			$this->boxQuantitiesAvailable[ $underWeightBox->getBox() ]         = $this->boxQuantitiesAvailable[ $underWeightBox->getBox() ] + 1;
+			$this->boxQuantitiesAvailable[ $newHeavierBoxes->top()->getBox() ] = $this->boxQuantitiesAvailable[ $newHeavierBoxes->top()->getBox() ] - 1;
+			$this->boxQuantitiesAvailable[ $newLighterBoxes->top()->getBox() ] = $this->boxQuantitiesAvailable[ $newLighterBoxes->top()->getBox() ] - 1;
+			$underWeightBox = $boxB = $newLighterBoxes->top();
+			$overWeightBox  = $boxA = $newHeavierBoxes->top();
 
-        return $anyIterationSuccessful;
-    }
+			$anyIterationSuccessful = true;
+		}
 
-    /**
-     * Do a volume repack of a set of items.
-     * @param iterable<Item> $items
-     */
-    private function doVolumeRepack(iterable $items, Box $currentBox): PackedBoxList
-    {
-        $packer = new Packer();
-        $packer->setBoxes($this->boxes); // use the full set of boxes to allow smaller/larger for full efficiency
-        foreach ($this->boxes as $box) {
-            $packer->setBoxQuantity($box, $this->boxQuantitiesAvailable[$box]);
-        }
-        $packer->setBoxQuantity($currentBox, $this->boxQuantitiesAvailable[$currentBox] + 1);
-        $packer->setItems($items);
+		return $anyIterationSuccessful;
+	}
 
-        return $packer->doBasicPacking(true);
-    }
+	/**
+	 * Do a volume repack of a set of items.
+	 *
+	 * @param iterable<Item> $items
+	 */
+	private function doVolumeRepack( iterable $items, Box $currentBox ): PackedBoxList {
+		$packer = new Packer();
+		$packer->setBoxes( $this->boxes ); // use the full set of boxes to allow smaller/larger for full efficiency
+		foreach ( $this->boxes as $box ) {
+			$packer->setBoxQuantity( $box, $this->boxQuantitiesAvailable[ $box ] );
+		}
+		$packer->setBoxQuantity( $currentBox, $this->boxQuantitiesAvailable[ $currentBox ] + 1 );
+		$packer->setItems( $items );
 
-    /**
-     * Not every attempted repack is actually helpful - sometimes moving an item between two otherwise identical
-     * boxes, or sometimes the box used for the now lighter set of items actually weighs more when empty causing
-     * an increase in total weight.
-     * @param array<Item> $overWeightBoxItems
-     * @param array<Item> $underWeightBoxItems
-     */
-    private static function wouldRepackActuallyHelp(array $overWeightBoxItems, Item $overWeightItem, array $underWeightBoxItems, float $targetWeight): bool
-    {
-        $overWeightItemsWeight = array_sum(array_map(static fn (Item $item) => $item->getWeight(), $overWeightBoxItems));
-        $underWeightItemsWeight = array_sum(array_map(static fn (Item $item) => $item->getWeight(), $underWeightBoxItems));
+		return $packer->doBasicPacking( true );
+	}
 
-        if ($overWeightItem->getWeight() + $underWeightItemsWeight > $targetWeight) {
-            return false;
-        }
+	/**
+	 * Not every attempted repack is actually helpful - sometimes moving an item between two otherwise identical
+	 * boxes, or sometimes the box used for the now lighter set of items actually weighs more when empty causing
+	 * an increase in total weight.
+	 *
+	 * @param array<Item> $overWeightBoxItems
+	 * @param array<Item> $underWeightBoxItems
+	 */
+	private static function wouldRepackActuallyHelp( array $overWeightBoxItems, Item $overWeightItem, array $underWeightBoxItems, float $targetWeight ): bool {
+		$overWeightItemsWeight  = array_sum( array_map( static fn ( Item $item ) => $item->getWeight(), $overWeightBoxItems ) );
+		$underWeightItemsWeight = array_sum( array_map( static fn ( Item $item ) => $item->getWeight(), $underWeightBoxItems ) );
 
-        $oldVariance = self::calculateVariance($overWeightItemsWeight, $underWeightItemsWeight);
-        $newVariance = self::calculateVariance($overWeightItemsWeight - $overWeightItem->getWeight(), $underWeightItemsWeight + $overWeightItem->getWeight());
+		if ( $overWeightItem->getWeight() + $underWeightItemsWeight > $targetWeight ) {
+			return false;
+		}
 
-        return $newVariance < $oldVariance;
-    }
+		$oldVariance = self::calculateVariance( $overWeightItemsWeight, $underWeightItemsWeight );
+		$newVariance = self::calculateVariance( $overWeightItemsWeight - $overWeightItem->getWeight(), $underWeightItemsWeight + $overWeightItem->getWeight() );
 
-    private static function calculateVariance(int $boxAWeight, int $boxBWeight): float
-    {
-        return ($boxAWeight - (($boxAWeight + $boxBWeight) / 2)) ** 2; // don't need to calculate B and ÷ 2, for a 2-item population the difference from mean is the same for each box
-    }
+		return $newVariance < $oldVariance;
+	}
+
+	private static function calculateVariance( int $boxAWeight, int $boxBWeight ): float {
+		return ( $boxAWeight - ( ( $boxAWeight + $boxBWeight ) / 2 ) ) ** 2; // don't need to calculate B and ÷ 2, for a 2-item population the difference from mean is the same for each box
+	}
 }

@@ -6,7 +6,7 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
+namespace SaminYaser\BoxPacker;
 
 use JsonSerializable;
 use ReturnTypeWillChange;
@@ -17,125 +17,114 @@ use function is_array;
 /**
  * A packed item.
  */
-class PackedItem implements JsonSerializable
-{
-    protected int $x;
+class PackedItem implements JsonSerializable {
 
-    protected int $y;
+	protected int $x;
 
-    protected int $z;
+	protected int $y;
 
-    protected Item $item;
+	protected int $z;
 
-    protected int $width;
+	protected Item $item;
 
-    protected int $length;
+	protected int $width;
 
-    protected int $depth;
+	protected int $length;
 
-    public function __construct(Item $item, int $x, int $y, int $z, int $width, int $length, int $depth)
-    {
-        $this->item = $item;
-        $this->x = $x;
-        $this->y = $y;
-        $this->z = $z;
-        $this->width = $width;
-        $this->length = $length;
-        $this->depth = $depth;
-    }
+	protected int $depth;
 
-    public function getX(): int
-    {
-        return $this->x;
-    }
+	public function __construct( Item $item, int $x, int $y, int $z, int $width, int $length, int $depth ) {
+		$this->item   = $item;
+		$this->x      = $x;
+		$this->y      = $y;
+		$this->z      = $z;
+		$this->width  = $width;
+		$this->length = $length;
+		$this->depth  = $depth;
+	}
 
-    public function getY(): int
-    {
-        return $this->y;
-    }
+	public function getX(): int {
+		return $this->x;
+	}
 
-    public function getZ(): int
-    {
-        return $this->z;
-    }
+	public function getY(): int {
+		return $this->y;
+	}
 
-    public function getItem(): Item
-    {
-        return $this->item;
-    }
+	public function getZ(): int {
+		return $this->z;
+	}
 
-    public function getWidth(): int
-    {
-        return $this->width;
-    }
+	public function getItem(): Item {
+		return $this->item;
+	}
 
-    public function getLength(): int
-    {
-        return $this->length;
-    }
+	public function getWidth(): int {
+		return $this->width;
+	}
 
-    public function getDepth(): int
-    {
-        return $this->depth;
-    }
+	public function getLength(): int {
+		return $this->length;
+	}
 
-    public function getVolume(): int
-    {
-        return $this->width * $this->length * $this->depth;
-    }
+	public function getDepth(): int {
+		return $this->depth;
+	}
 
-    public static function fromOrientatedItem(OrientatedItem $orientatedItem, int $x, int $y, int $z): self
-    {
-        return new self(
-            $orientatedItem->getItem(),
-            $x,
-            $y,
-            $z,
-            $orientatedItem->getWidth(),
-            $orientatedItem->getLength(),
-            $orientatedItem->getDepth()
-        );
-    }
+	public function getVolume(): int {
+		return $this->width * $this->length * $this->depth;
+	}
 
-    /**
-     * @deprecated
-     */
-    public function toOrientatedItem(): OrientatedItem
-    {
-        return new OrientatedItem($this->item, $this->width, $this->length, $this->depth);
-    }
+	public static function fromOrientatedItem( OrientatedItem $orientatedItem, int $x, int $y, int $z ): self {
+		return new self(
+			$orientatedItem->getItem(),
+			$x,
+			$y,
+			$z,
+			$orientatedItem->getWidth(),
+			$orientatedItem->getLength(),
+			$orientatedItem->getDepth()
+		);
+	}
 
-    #[ReturnTypeWillChange]
-    public function jsonSerialize()/* : mixed */
-    {
-        $userValues = [];
+	/**
+	 * @deprecated
+	 */
+	public function toOrientatedItem(): OrientatedItem {
+		return new OrientatedItem( $this->item, $this->width, $this->length, $this->depth );
+	}
 
-        if ($this->item instanceof JsonSerializable) {
-            $userSerialisation = $this->item->jsonSerialize();
-            if (is_array($userSerialisation)) {
-                $userValues = $userSerialisation;
-            } else {
-                $userValues = ['extra' => $userSerialisation];
-            }
-        }
+	#[ReturnTypeWillChange]
+	public function jsonSerialize() {
+		/* : mixed */
+		$userValues = array();
 
-        return [
-            'x' => $this->x,
-            'y' => $this->y,
-            'z' => $this->z,
-            'width' => $this->width,
-            'length' => $this->length,
-            'depth' => $this->depth,
-            'item' => array_merge(
-                $userValues,
-                [
-                    'description' => $this->item->getDescription(),
-                    'width' => $this->item->getWidth(),
-                    'length' => $this->item->getLength(),
-                    'depth' => $this->item->getDepth(),
-                    'keepFlat' => $this->item->getKeepFlat(),
-                ]
-            ),
-        ];
-    }
+		if ( $this->item instanceof JsonSerializable ) {
+			$userSerialisation = $this->item->jsonSerialize();
+			if ( is_array( $userSerialisation ) ) {
+				$userValues = $userSerialisation;
+			} else {
+				$userValues = array( 'extra' => $userSerialisation );
+			}
+		}
+
+		return array(
+			'x'      => $this->x,
+			'y'      => $this->y,
+			'z'      => $this->z,
+			'width'  => $this->width,
+			'length' => $this->length,
+			'depth'  => $this->depth,
+			'item'   => array_merge(
+				$userValues,
+				array(
+					'description' => $this->item->getDescription(),
+					'width'       => $this->item->getWidth(),
+					'length'      => $this->item->getLength(),
+					'depth'       => $this->item->getDepth(),
+					'keepFlat'    => $this->item->getKeepFlat(),
+				)
+			),
+		);
+	}
 }

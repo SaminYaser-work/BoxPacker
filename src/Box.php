@@ -6,55 +6,55 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
+namespace SaminYaser\BoxPacker;
 
 /**
  * A "box" (or envelope?) to pack items into.
  */
-interface Box
-{
-    /**
-     * Reference for box type (e.g. SKU or description).
-     */
-    public function getReference(): string;
+interface Box {
 
-    /**
-     * Outer width in mm.
-     */
-    public function getOuterWidth(): int;
+	/**
+	 * Reference for box type (e.g. SKU or description).
+	 */
+	public function getReference(): string;
 
-    /**
-     * Outer length in mm.
-     */
-    public function getOuterLength(): int;
+	/**
+	 * Outer width in mm.
+	 */
+	public function getOuterWidth(): int;
 
-    /**
-     * Outer depth in mm.
-     */
-    public function getOuterDepth(): int;
+	/**
+	 * Outer length in mm.
+	 */
+	public function getOuterLength(): int;
 
-    /**
-     * Empty weight in g.
-     */
-    public function getEmptyWeight(): int;
+	/**
+	 * Outer depth in mm.
+	 */
+	public function getOuterDepth(): int;
 
-    /**
-     * Inner width in mm.
-     */
-    public function getInnerWidth(): int;
+	/**
+	 * Empty weight in g.
+	 */
+	public function getEmptyWeight(): int;
 
-    /**
-     * Inner length in mm.
-     */
-    public function getInnerLength(): int;
+	/**
+	 * Inner width in mm.
+	 */
+	public function getInnerWidth(): int;
 
-    /**
-     * Inner depth in mm.
-     */
-    public function getInnerDepth(): int;
+	/**
+	 * Inner length in mm.
+	 */
+	public function getInnerLength(): int;
 
-    /**
-     * Max weight the packaging can hold in g.
-     */
-    public function getMaxWeight(): int;
+	/**
+	 * Inner depth in mm.
+	 */
+	public function getInnerDepth(): int;
+
+	/**
+	 * Max weight the packaging can hold in g.
+	 */
+	public function getMaxWeight(): int;
 }

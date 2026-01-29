@@ -6,7 +6,7 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
+namespace SaminYaser\BoxPacker;
 
 use JsonSerializable;
 use ReturnTypeWillChange;
@@ -14,82 +14,73 @@ use ReturnTypeWillChange;
 /**
  * @internal
  */
-class WorkingVolume implements Box, JsonSerializable
-{
-    private int $width;
+class WorkingVolume implements Box, JsonSerializable {
 
-    private int $length;
+	private int $width;
 
-    private int $depth;
+	private int $length;
 
-    private int $maxWeight;
+	private int $depth;
 
-    public function __construct(
-        int $width,
-        int $length,
-        int $depth,
-        int $maxWeight
-    ) {
-        $this->width = $width;
-        $this->length = $length;
-        $this->depth = $depth;
-        $this->maxWeight = $maxWeight;
-    }
+	private int $maxWeight;
 
-    public function getReference(): string
-    {
-        return "Working Volume {$this->width}x{$this->length}x{$this->depth}";
-    }
+	public function __construct(
+		int $width,
+		int $length,
+		int $depth,
+		int $maxWeight
+	) {
+		$this->width     = $width;
+		$this->length    = $length;
+		$this->depth     = $depth;
+		$this->maxWeight = $maxWeight;
+	}
 
-    public function getOuterWidth(): int
-    {
-        return $this->width;
-    }
+	public function getReference(): string {
+		return "Working Volume {$this->width}x{$this->length}x{$this->depth}";
+	}
 
-    public function getOuterLength(): int
-    {
-        return $this->length;
-    }
+	public function getOuterWidth(): int {
+		return $this->width;
+	}
 
-    public function getOuterDepth(): int
-    {
-        return $this->depth;
-    }
+	public function getOuterLength(): int {
+		return $this->length;
+	}
 
-    public function getEmptyWeight(): int
-    {
-        return 0;
-    }
+	public function getOuterDepth(): int {
+		return $this->depth;
+	}
 
-    public function getInnerWidth(): int
-    {
-        return $this->width;
-    }
+	public function getEmptyWeight(): int {
+		return 0;
+	}
 
-    public function getInnerLength(): int
-    {
-        return $this->length;
-    }
+	public function getInnerWidth(): int {
+		return $this->width;
+	}
 
-    public function getInnerDepth(): int
-    {
-        return $this->depth;
-    }
+	public function getInnerLength(): int {
+		return $this->length;
+	}
 
-    public function getMaxWeight(): int
-    {
-        return $this->maxWeight;
-    }
+	public function getInnerDepth(): int {
+		return $this->depth;
+	}
 
-    #[ReturnTypeWillChange]
-    public function jsonSerialize()/* : mixed */
-    {
-        return [
-            'reference' => $this->getReference(),
-            'width' => $this->width,
-            'length' => $this->length,
-            'depth' => $this->depth,
-            'maxWeight' => $this->maxWeight,
-        ];
-    }
+	public function getMaxWeight(): int {
+		return $this->maxWeight;
+	}
+
+	#[ReturnTypeWillChange]
+	public function jsonSerialize() {
+		/* : mixed */
+		return array(
+			'reference' => $this->getReference(),
+			'width'     => $this->width,
+			'length'    => $this->length,
+			'depth'     => $this->depth,
+			'maxWeight' => $this->maxWeight,
+		);
+	}
 }

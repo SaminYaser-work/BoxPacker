@@ -7,12 +7,13 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
+namespace SaminYaser\BoxPacker;
 
 /**
  * Exception used when an item is too large to pack into any box.
+ *
  * @deprecated now unused, just catch NoBoxesAvailableException
  */
-class ItemTooLargeException extends NoBoxesAvailableException
-{
+class ItemTooLargeException extends NoBoxesAvailableException {
+
 }

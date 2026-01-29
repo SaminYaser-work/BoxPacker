@@ -6,7 +6,7 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
+namespace SaminYaser\BoxPacker;
 
 use SplObjectStorage;
 
@@ -18,197 +18,185 @@ use const PHP_INT_MAX;
 /**
  * Actual packer.
  */
-class Packer
-{
+class Packer {
 
-    protected int $maxBoxesToBalanceWeight = 12;
 
-    protected ItemList $items;
+	protected int $maxBoxesToBalanceWeight = 12;
 
-    protected BoxList $boxes;
+	protected ItemList $items;
 
-    /**
-     * @var SplObjectStorage<Box, int>
-     */
-    protected SplObjectStorage $boxQuantitiesAvailable;
+	protected BoxList $boxes;
 
-    protected PackedBoxSorter $packedBoxSorter;
+	/**
+	 * @var SplObjectStorage<Box, int>
+	 */
+	protected SplObjectStorage $boxQuantitiesAvailable;
 
-    private bool $beStrictAboutItemOrdering = false;
+	protected PackedBoxSorter $packedBoxSorter;
 
-    public function __construct()
-    {
-        $this->items = new ItemList();
-        $this->boxes = new BoxList();
-        $this->boxQuantitiesAvailable = new SplObjectStorage();
-        $this->packedBoxSorter = new DefaultPackedBoxSorter();
-    }
+	private bool $beStrictAboutItemOrdering = false;
 
-    /**
-     * Add item to be packed.
-     */
-    public function addItem(Item $item, int $qty = 1): void
-    {
-        $this->items->insert($item, $qty);
-    }
+	public function __construct() {
+		$this->items                  = new ItemList();
+		$this->boxes                  = new BoxList();
+		$this->boxQuantitiesAvailable = new SplObjectStorage();
+		$this->packedBoxSorter        = new DefaultPackedBoxSorter();
+	}
 
-    /**
-     * Set a list of items all at once.
-     * @param iterable<Item> $items
-     */
-    public function setItems(iterable $items): void
-    {
-        if ($items instanceof ItemList) {
-            $this->items = clone $items;
-        } else {
-            $this->items = new ItemList();
-            foreach ($items as $item) {
-                $this->items->insert($item);
-            }
-        }
-    }
+	/**
+	 * Add item to be packed.
+	 */
+	public function addItem( Item $item, int $qty = 1 ): void {
+		$this->items->insert( $item, $qty );
+	}
 
-    /**
-     * Add box size.
-     */
-    public function addBox(Box $box): void
-    {
-        $this->boxes->insert($box);
-        $this->setBoxQuantity($box, $box instanceof LimitedSupplyBox ? $box->getQuantityAvailable() : PHP_INT_MAX);
-    }
+	/**
+	 * Set a list of items all at once.
+	 *
+	 * @param iterable<Item> $items
+	 */
+	public function setItems( iterable $items ): void {
+		if ( $items instanceof ItemList ) {
+			$this->items = clone $items;
+		} else {
+			$this->items = new ItemList();
+			foreach ( $items as $item ) {
+				$this->items->insert( $item );
+			}
+		}
+	}
 
-    /**
-     * Add a pre-prepared set of boxes all at once.
-     */
-    public function setBoxes(BoxList $boxList): void
-    {
-        $this->boxes = $boxList;
-        foreach ($this->boxes as $box) {
-            $this->setBoxQuantity($box, $box instanceof LimitedSupplyBox ? $box->getQuantityAvailable() : PHP_INT_MAX);
-        }
-    }
+	/**
+	 * Add box size.
+	 */
+	public function addBox( Box $box ): void {
+		$this->boxes->insert( $box );
+		$this->setBoxQuantity( $box, $box instanceof LimitedSupplyBox ? $box->getQuantityAvailable() : PHP_INT_MAX );
+	}
 
-    /**
-     * Set the quantity of this box type available.
-     */
-    public function setBoxQuantity(Box $box, int $qty): void
-    {
-        $this->boxQuantitiesAvailable[$box] = $qty;
-    }
+	/**
+	 * Add a pre-prepared set of boxes all at once.
+	 */
+	public function setBoxes( BoxList $boxList ): void {
+		$this->boxes = $boxList;
+		foreach ( $this->boxes as $box ) {
+			$this->setBoxQuantity( $box, $box instanceof LimitedSupplyBox ? $box->getQuantityAvailable() : PHP_INT_MAX );
+		}
+	}
 
-    /**
-     * Number of boxes at which balancing weight is deemed not worth the extra computation time.
-     */
-    public function getMaxBoxesToBalanceWeight(): int
-    {
-        return $this->maxBoxesToBalanceWeight;
-    }
+	/**
+	 * Set the quantity of this box type available.
+	 */
+	public function setBoxQuantity( Box $box, int $qty ): void {
+		$this->boxQuantitiesAvailable[ $box ] = $qty;
+	}
 
-    /**
-     * Number of boxes at which balancing weight is deemed not worth the extra computation time.
-     */
-    public function setMaxBoxesToBalanceWeight(int $maxBoxesToBalanceWeight): void
-    {
-        $this->maxBoxesToBalanceWeight = $maxBoxesToBalanceWeight;
-    }
+	/**
+	 * Number of boxes at which balancing weight is deemed not worth the extra computation time.
+	 */
+	public function getMaxBoxesToBalanceWeight(): int {
+		return $this->maxBoxesToBalanceWeight;
+	}
 
-    public function setPackedBoxSorter(PackedBoxSorter $packedBoxSorter): void
-    {
-        $this->packedBoxSorter = $packedBoxSorter;
-    }
+	/**
+	 * Number of boxes at which balancing weight is deemed not worth the extra computation time.
+	 */
+	public function setMaxBoxesToBalanceWeight( int $maxBoxesToBalanceWeight ): void {
+		$this->maxBoxesToBalanceWeight = $maxBoxesToBalanceWeight;
+	}
 
-    public function beStrictAboutItemOrdering(bool $beStrict): void
-    {
-        $this->beStrictAboutItemOrdering = $beStrict;
-    }
+	public function setPackedBoxSorter( PackedBoxSorter $packedBoxSorter ): void {
+		$this->packedBoxSorter = $packedBoxSorter;
+	}
 
-    /**
-     * Pack items into boxes using built-in heuristics for the best solution.
-     */
-    public function pack(): PackedBoxList
-    {
-        $packedBoxes = $this->doBasicPacking();
+	public function beStrictAboutItemOrdering( bool $beStrict ): void {
+		$this->beStrictAboutItemOrdering = $beStrict;
+	}
 
-        // If we have multiple boxes, try and optimise/even-out weight distribution
-        if (!$this->beStrictAboutItemOrdering && $packedBoxes->count() > 1 && $packedBoxes->count() <= $this->maxBoxesToBalanceWeight) {
-            $redistributor = new WeightRedistributor($this->boxes, $this->packedBoxSorter, $this->boxQuantitiesAvailable);
-            $packedBoxes = $redistributor->redistributeWeight($packedBoxes);
-        }
+	/**
+	 * Pack items into boxes using built-in heuristics for the best solution.
+	 */
+	public function pack(): PackedBoxList {
+		$packedBoxes = $this->doBasicPacking();
 
-        return $packedBoxes;
-    }
+		// If we have multiple boxes, try and optimise/even-out weight distribution
+		if ( ! $this->beStrictAboutItemOrdering && $packedBoxes->count() > 1 && $packedBoxes->count() <= $this->maxBoxesToBalanceWeight ) {
+			$redistributor = new WeightRedistributor( $this->boxes, $this->packedBoxSorter, $this->boxQuantitiesAvailable );
+			$packedBoxes   = $redistributor->redistributeWeight( $packedBoxes );
+		}
 
-    /**
-     * @internal
-     */
-    public function doBasicPacking(bool $enforceSingleBox = false): PackedBoxList
-    {
-        $packedBoxes = new PackedBoxList($this->packedBoxSorter);
+		return $packedBoxes;
+	}
 
-        // Keep going until everything packed
-        while ($this->items->count()) {
-            $packedBoxesIteration = [];
+	/**
+	 * @internal
+	 */
+	public function doBasicPacking( bool $enforceSingleBox = false ): PackedBoxList {
+		$packedBoxes = new PackedBoxList( $this->packedBoxSorter );
 
-            // Loop through boxes starting with smallest, see what happens
-            foreach ($this->getBoxList($enforceSingleBox) as $box) {
-                $volumePacker = new VolumePacker($box, $this->items);
-                $volumePacker->beStrictAboutItemOrdering($this->beStrictAboutItemOrdering);
-                $packedBox = $volumePacker->pack();
-                if ($packedBox->getItems()->count()) {
-                    $packedBoxesIteration[] = $packedBox;
+		// Keep going until everything packed
+		while ( $this->items->count() ) {
+			$packedBoxesIteration = array();
 
-                    // Have we found a single box that contains everything?
-                    if ($packedBox->getItems()->count() === $this->items->count()) {
-                        break;
-                    }
-                }
-            }
+			// Loop through boxes starting with smallest, see what happens
+			foreach ( $this->getBoxList( $enforceSingleBox ) as $box ) {
+				$volumePacker = new VolumePacker( $box, $this->items );
+				$volumePacker->beStrictAboutItemOrdering( $this->beStrictAboutItemOrdering );
+				$packedBox = $volumePacker->pack();
+				if ( $packedBox->getItems()->count() ) {
+					$packedBoxesIteration[] = $packedBox;
 
-            if (count($packedBoxesIteration) > 0) {
-                // Find best box of iteration, and remove packed items from unpacked list
-                usort($packedBoxesIteration, [$this->packedBoxSorter, 'compare']);
-                $bestBox = $packedBoxesIteration[0];
+					// Have we found a single box that contains everything?
+					if ( $packedBox->getItems()->count() === $this->items->count() ) {
+						break;
+					}
+				}
+			}
 
-                $this->items->removePackedItems($bestBox->getItems());
+			if ( count( $packedBoxesIteration ) > 0 ) {
+				// Find best box of iteration, and remove packed items from unpacked list
+				usort( $packedBoxesIteration, array( $this->packedBoxSorter, 'compare' ) );
+				$bestBox = $packedBoxesIteration[0];
 
-                $packedBoxes->insert($bestBox);
-                $this->boxQuantitiesAvailable[$bestBox->getBox()] = $this->boxQuantitiesAvailable[$bestBox->getBox()] - 1;
-            } elseif (!$enforceSingleBox) {
-                throw new NoBoxesAvailableException("No boxes could be found for item '{$this->items->top()->getDescription()}'", $this->items->top());
-            } else {
-                break;
-            }
-        }
+				$this->items->removePackedItems( $bestBox->getItems() );
 
-        return $packedBoxes;
-    }
+				$packedBoxes->insert( $bestBox );
+				$this->boxQuantitiesAvailable[ $bestBox->getBox() ] = $this->boxQuantitiesAvailable[ $bestBox->getBox() ] - 1;
+			} elseif ( ! $enforceSingleBox ) {
+				throw new NoBoxesAvailableException( "No boxes could be found for item '{$this->items->top()->getDescription()}'", $this->items->top() );
+			} else {
+				break;
+			}
+		}
 
-    /**
-     * Get a "smart" ordering of the boxes to try packing items into. The initial BoxList is already sorted in order
-     * so that the smallest boxes are evaluated first, but this means that time is spent on boxes that cannot possibly
-     * hold the entire set of items due to volume limitations. These should be evaluated first.
-     *
-     * @return iterable<Box>
-     */
-    protected function getBoxList(bool $enforceSingleBox = false): iterable
-    {
-        $itemVolume = 0;
-        foreach ($this->items as $item) {
-            $itemVolume += $item->getWidth() * $item->getLength() * $item->getDepth();
-        }
+		return $packedBoxes;
+	}
 
-        $preferredBoxes = [];
-        $otherBoxes = [];
-        foreach ($this->boxes as $box) {
-            if ($this->boxQuantitiesAvailable[$box] > 0) {
-                if ($box->getInnerWidth() * $box->getInnerLength() * $box->getInnerDepth() >= $itemVolume) {
-                    $preferredBoxes[] = $box;
-                } elseif (!$enforceSingleBox) {
-                    $otherBoxes[] = $box;
-                }
-            }
-        }
+	/**
+	 * Get a "smart" ordering of the boxes to try packing items into. The initial BoxList is already sorted in order
+	 * so that the smallest boxes are evaluated first, but this means that time is spent on boxes that cannot possibly
+	 * hold the entire set of items due to volume limitations. These should be evaluated first.
+	 *
+	 * @return iterable<Box>
+	 */
+	protected function getBoxList( bool $enforceSingleBox = false ): iterable {
+		$itemVolume = 0;
+		foreach ( $this->items as $item ) {
+			$itemVolume += $item->getWidth() * $item->getLength() * $item->getDepth();
+		}
 
-        return [...$preferredBoxes, ...$otherBoxes];
-    }
+		$preferredBoxes = array();
+		$otherBoxes     = array();
+		foreach ( $this->boxes as $box ) {
+			if ( $this->boxQuantitiesAvailable[ $box ] > 0 ) {
+				if ( $box->getInnerWidth() * $box->getInnerLength() * $box->getInnerDepth() >= $itemVolume ) {
+					$preferredBoxes[] = $box;
+				} elseif ( ! $enforceSingleBox ) {
+					$otherBoxes[] = $box;
+				}
+			}
+		}
+
+		return array( ...$preferredBoxes, ...$otherBoxes );
+	}
 }

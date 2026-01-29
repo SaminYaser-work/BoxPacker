@@ -6,9 +6,7 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
-
-
+namespace SaminYaser\BoxPacker;
 
 use function max;
 use function min;
@@ -20,184 +18,180 @@ use const PHP_INT_MAX;
  *
  * @internal
  */
-class OrientatedItemSorter
-{
-    /**
-     * @var array<string, int>
-     */
-    protected static array $lookaheadCache = [];
+class OrientatedItemSorter {
 
-    private OrientatedItemFactory $orientatedItemFactory;
+	/**
+	 * @var array<string, int>
+	 */
+	protected static array $lookaheadCache = array();
 
-    private bool $singlePassMode;
+	private OrientatedItemFactory $orientatedItemFactory;
 
-    private int $widthLeft;
+	private bool $singlePassMode;
 
-    private int $lengthLeft;
+	private int $widthLeft;
 
-    private int $depthLeft;
+	private int $lengthLeft;
 
-    private int $rowLength;
+	private int $depthLeft;
 
-    private int $x;
+	private int $rowLength;
 
-    private int $y;
+	private int $x;
 
-    private int $z;
+	private int $y;
 
-    private ItemList $nextItems;
+	private int $z;
 
-    private PackedItemList $prevPackedItemList;
+	private ItemList $nextItems;
 
-    public function __construct(OrientatedItemFactory $factory, bool $singlePassMode, int $widthLeft, int $lengthLeft, int $depthLeft, ItemList $nextItems, int $rowLength, int $x, int $y, int $z, PackedItemList $prevPackedItemList)
-    {
-        $this->orientatedItemFactory = $factory;
-        $this->singlePassMode = $singlePassMode;
-        $this->widthLeft = $widthLeft;
-        $this->lengthLeft = $lengthLeft;
-        $this->depthLeft = $depthLeft;
-        $this->nextItems = $nextItems;
-        $this->rowLength = $rowLength;
-        $this->x = $x;
-        $this->y = $y;
-        $this->z = $z;
-        $this->prevPackedItemList = $prevPackedItemList;
-    }
+	private PackedItemList $prevPackedItemList;
 
-    public function __invoke(OrientatedItem $a, OrientatedItem $b): int
-    {
-        // Prefer exact fits in width/length/depth order
-        $orientationAWidthLeft = $this->widthLeft - $a->getWidth();
-        $orientationBWidthLeft = $this->widthLeft - $b->getWidth();
-        $widthDecider = $this->exactFitDecider($orientationAWidthLeft, $orientationBWidthLeft);
-        if ($widthDecider !== 0) {
-            return $widthDecider;
-        }
+	public function __construct( OrientatedItemFactory $factory, bool $singlePassMode, int $widthLeft, int $lengthLeft, int $depthLeft, ItemList $nextItems, int $rowLength, int $x, int $y, int $z, PackedItemList $prevPackedItemList ) {
+		$this->orientatedItemFactory = $factory;
+		$this->singlePassMode        = $singlePassMode;
+		$this->widthLeft             = $widthLeft;
+		$this->lengthLeft            = $lengthLeft;
+		$this->depthLeft             = $depthLeft;
+		$this->nextItems             = $nextItems;
+		$this->rowLength             = $rowLength;
+		$this->x                     = $x;
+		$this->y                     = $y;
+		$this->z                     = $z;
+		$this->prevPackedItemList    = $prevPackedItemList;
+	}
 
-        $orientationALengthLeft = $this->lengthLeft - $a->getLength();
-        $orientationBLengthLeft = $this->lengthLeft - $b->getLength();
-        $lengthDecider = $this->exactFitDecider($orientationALengthLeft, $orientationBLengthLeft);
-        if ($lengthDecider !== 0) {
-            return $lengthDecider;
-        }
+	public function __invoke( OrientatedItem $a, OrientatedItem $b ): int {
+		// Prefer exact fits in width/length/depth order
+		$orientationAWidthLeft = $this->widthLeft - $a->getWidth();
+		$orientationBWidthLeft = $this->widthLeft - $b->getWidth();
+		$widthDecider          = $this->exactFitDecider( $orientationAWidthLeft, $orientationBWidthLeft );
+		if ( $widthDecider !== 0 ) {
+			return $widthDecider;
+		}
 
-        $orientationADepthLeft = $this->depthLeft - $a->getDepth();
-        $orientationBDepthLeft = $this->depthLeft - $b->getDepth();
-        $depthDecider = $this->exactFitDecider($orientationADepthLeft, $orientationBDepthLeft);
-        if ($depthDecider !== 0) {
-            return $depthDecider;
-        }
+		$orientationALengthLeft = $this->lengthLeft - $a->getLength();
+		$orientationBLengthLeft = $this->lengthLeft - $b->getLength();
+		$lengthDecider          = $this->exactFitDecider( $orientationALengthLeft, $orientationBLengthLeft );
+		if ( $lengthDecider !== 0 ) {
+			return $lengthDecider;
+		}
 
-        // prefer leaving room for next item(s)
-        $followingItemDecider = $this->lookAheadDecider($a, $b, $orientationAWidthLeft, $orientationBWidthLeft);
-        if ($followingItemDecider !== 0) {
-            return $followingItemDecider;
-        }
+		$orientationADepthLeft = $this->depthLeft - $a->getDepth();
+		$orientationBDepthLeft = $this->depthLeft - $b->getDepth();
+		$depthDecider          = $this->exactFitDecider( $orientationADepthLeft, $orientationBDepthLeft );
+		if ( $depthDecider !== 0 ) {
+			return $depthDecider;
+		}
 
-        // otherwise prefer leaving minimum possible gap, or the greatest footprint
-        $orientationAMinGap = min($orientationAWidthLeft, $orientationALengthLeft);
-        $orientationBMinGap = min($orientationBWidthLeft, $orientationBLengthLeft);
+		// prefer leaving room for next item(s)
+		$followingItemDecider = $this->lookAheadDecider( $a, $b, $orientationAWidthLeft, $orientationBWidthLeft );
+		if ( $followingItemDecider !== 0 ) {
+			return $followingItemDecider;
+		}
 
-        return $orientationAMinGap <=> $orientationBMinGap ?: $a->getSurfaceFootprint() <=> $b->getSurfaceFootprint();
-    }
+		// otherwise prefer leaving minimum possible gap, or the greatest footprint
+		$orientationAMinGap = min( $orientationAWidthLeft, $orientationALengthLeft );
+		$orientationBMinGap = min( $orientationBWidthLeft, $orientationBLengthLeft );
 
-    private function lookAheadDecider(OrientatedItem $a, OrientatedItem $b, int $orientationAWidthLeft, int $orientationBWidthLeft): int
-    {
-        if ($this->nextItems->count() === 0) {
-            return 0;
-        }
+		return $orientationAMinGap <=> $orientationBMinGap ?: $a->getSurfaceFootprint() <=> $b->getSurfaceFootprint();
+	}
 
-        $nextItemFitA = $this->orientatedItemFactory->getPossibleOrientations($this->nextItems->top(), $a, $orientationAWidthLeft, $this->lengthLeft, $this->depthLeft, $this->x, $this->y, $this->z, $this->prevPackedItemList);
-        $nextItemFitB = $this->orientatedItemFactory->getPossibleOrientations($this->nextItems->top(), $b, $orientationBWidthLeft, $this->lengthLeft, $this->depthLeft, $this->x, $this->y, $this->z, $this->prevPackedItemList);
-        if ($nextItemFitA && !$nextItemFitB) {
-            return -1;
-        }
-        if ($nextItemFitB && !$nextItemFitA) {
-            return 1;
-        }
+	private function lookAheadDecider( OrientatedItem $a, OrientatedItem $b, int $orientationAWidthLeft, int $orientationBWidthLeft ): int {
+		if ( $this->nextItems->count() === 0 ) {
+			return 0;
+		}
 
-        // if not an easy either/or, do a partial lookahead
-        $additionalPackedA = $this->calculateAdditionalItemsPackedWithThisOrientation($a);
-        $additionalPackedB = $this->calculateAdditionalItemsPackedWithThisOrientation($b);
+		$nextItemFitA = $this->orientatedItemFactory->getPossibleOrientations( $this->nextItems->top(), $a, $orientationAWidthLeft, $this->lengthLeft, $this->depthLeft, $this->x, $this->y, $this->z, $this->prevPackedItemList );
+		$nextItemFitB = $this->orientatedItemFactory->getPossibleOrientations( $this->nextItems->top(), $b, $orientationBWidthLeft, $this->lengthLeft, $this->depthLeft, $this->x, $this->y, $this->z, $this->prevPackedItemList );
+		if ( $nextItemFitA && ! $nextItemFitB ) {
+			return -1;
+		}
+		if ( $nextItemFitB && ! $nextItemFitA ) {
+			return 1;
+		}
 
-        return $additionalPackedB <=> $additionalPackedA ?: 0;
-    }
+		// if not an easy either/or, do a partial lookahead
+		$additionalPackedA = $this->calculateAdditionalItemsPackedWithThisOrientation( $a );
+		$additionalPackedB = $this->calculateAdditionalItemsPackedWithThisOrientation( $b );
 
-    /**
-     * Approximation of a forward-looking packing.
-     *
-     * Not an actual packing, that has additional logic regarding constraints and stackability, this focuses
-     * purely on fit.
-     */
-    protected function calculateAdditionalItemsPackedWithThisOrientation(
-        OrientatedItem $prevItem
-    ): int {
-        if ($this->singlePassMode) {
-            return 0;
-        }
+		return $additionalPackedB <=> $additionalPackedA ?: 0;
+	}
 
-        $currentRowLength = max($prevItem->getLength(), $this->rowLength);
+	/**
+	 * Approximation of a forward-looking packing.
+	 *
+	 * Not an actual packing, that has additional logic regarding constraints and stackability, this focuses
+	 * purely on fit.
+	 */
+	protected function calculateAdditionalItemsPackedWithThisOrientation(
+		OrientatedItem $prevItem
+	): int {
+		if ( $this->singlePassMode ) {
+			return 0;
+		}
 
-        $itemsToPack = $this->nextItems->topN(8); // cap lookahead as this gets recursive and slow
+		$currentRowLength = max( $prevItem->getLength(), $this->rowLength );
 
-        $cacheKey = $this->widthLeft .
-            '|' .
-            $this->lengthLeft .
-            '|' .
-            $prevItem->getWidth() .
-            '|' .
-            $prevItem->getLength() .
-            '|' .
-            $currentRowLength .
-            '|'
-            . $this->depthLeft;
+		$itemsToPack = $this->nextItems->topN( 8 ); // cap lookahead as this gets recursive and slow
 
-        foreach ($itemsToPack as $itemToPack) {
-            $cacheKey .= '|' .
-                $itemToPack->getWidth() .
-                '|' .
-                $itemToPack->getLength() .
-                '|' .
-                $itemToPack->getDepth() .
-                '|' .
-                $itemToPack->getWeight() .
-                '|' .
-                ($itemToPack->getKeepFlat() ? '1' : '0');
-        }
+		$cacheKey = $this->widthLeft .
+			'|' .
+			$this->lengthLeft .
+			'|' .
+			$prevItem->getWidth() .
+			'|' .
+			$prevItem->getLength() .
+			'|' .
+			$currentRowLength .
+			'|'
+			. $this->depthLeft;
 
-        if (!isset(static::$lookaheadCache[$cacheKey])) {
-            $tempBox = new WorkingVolume($this->widthLeft - $prevItem->getWidth(), $currentRowLength, $this->depthLeft, PHP_INT_MAX);
-            $tempPacker = new VolumePacker($tempBox, $itemsToPack);
-            $tempPacker->setSinglePassMode(true);
-            $remainingRowPacked = $tempPacker->pack();
+		foreach ( $itemsToPack as $itemToPack ) {
+			$cacheKey .= '|' .
+				$itemToPack->getWidth() .
+				'|' .
+				$itemToPack->getLength() .
+				'|' .
+				$itemToPack->getDepth() .
+				'|' .
+				$itemToPack->getWeight() .
+				'|' .
+				( $itemToPack->getKeepFlat() ? '1' : '0' );
+		}
 
-            $itemsToPack->removePackedItems($remainingRowPacked->getItems());
+		if ( ! isset( static::$lookaheadCache[ $cacheKey ] ) ) {
+			$tempBox    = new WorkingVolume( $this->widthLeft - $prevItem->getWidth(), $currentRowLength, $this->depthLeft, PHP_INT_MAX );
+			$tempPacker = new VolumePacker( $tempBox, $itemsToPack );
+			$tempPacker->setSinglePassMode( true );
+			$remainingRowPacked = $tempPacker->pack();
 
-            $tempBox = new WorkingVolume($this->widthLeft, $this->lengthLeft - $currentRowLength, $this->depthLeft, PHP_INT_MAX);
-            $tempPacker = new VolumePacker($tempBox, $itemsToPack);
-            $tempPacker->setSinglePassMode(true);
-            $nextRowsPacked = $tempPacker->pack();
+			$itemsToPack->removePackedItems( $remainingRowPacked->getItems() );
 
-            $itemsToPack->removePackedItems($nextRowsPacked->getItems());
+			$tempBox    = new WorkingVolume( $this->widthLeft, $this->lengthLeft - $currentRowLength, $this->depthLeft, PHP_INT_MAX );
+			$tempPacker = new VolumePacker( $tempBox, $itemsToPack );
+			$tempPacker->setSinglePassMode( true );
+			$nextRowsPacked = $tempPacker->pack();
 
-            $packedCount = $this->nextItems->count() - $itemsToPack->count();
+			$itemsToPack->removePackedItems( $nextRowsPacked->getItems() );
 
-            static::$lookaheadCache[$cacheKey] = $packedCount;
-        }
+			$packedCount = $this->nextItems->count() - $itemsToPack->count();
 
-        return static::$lookaheadCache[$cacheKey];
-    }
+			static::$lookaheadCache[ $cacheKey ] = $packedCount;
+		}
 
-    private function exactFitDecider(int $dimensionALeft, int $dimensionBLeft): int
-    {
-        if ($dimensionALeft === 0 && $dimensionBLeft > 0) {
-            return -1;
-        }
+		return static::$lookaheadCache[ $cacheKey ];
+	}
 
-        if ($dimensionALeft > 0 && $dimensionBLeft === 0) {
-            return 1;
-        }
+	private function exactFitDecider( int $dimensionALeft, int $dimensionBLeft ): int {
+		if ( $dimensionALeft === 0 && $dimensionBLeft > 0 ) {
+			return -1;
+		}
 
-        return 0;
-    }
+		if ( $dimensionALeft > 0 && $dimensionBLeft === 0 ) {
+			return 1;
+		}
+
+		return 0;
+	}
 }

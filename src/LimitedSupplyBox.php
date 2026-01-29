@@ -6,15 +6,15 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
+namespace SaminYaser\BoxPacker;
 
 /**
  * A "box" (or envelope?) to pack items into with limited supply.
  */
-interface LimitedSupplyBox extends Box
-{
-    /**
-     * Quantity of boxes available.
-     */
-    public function getQuantityAvailable(): int;
+interface LimitedSupplyBox extends Box {
+
+	/**
+	 * Quantity of boxes available.
+	 */
+	public function getQuantityAvailable(): int;
 }

@@ -6,9 +6,7 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
-
-
+namespace SaminYaser\BoxPacker;
 
 use function array_merge;
 use function iterator_to_array;
@@ -20,154 +18,147 @@ use function sort;
  *
  * @internal
  */
-class LayerPacker
-{
+class LayerPacker {
 
-    private Box $box;
 
-    private bool $singlePassMode = false;
+	private Box $box;
 
-    private OrientatedItemFactory $orientatedItemFactory;
+	private bool $singlePassMode = false;
 
-    private bool $beStrictAboutItemOrdering = false;
+	private OrientatedItemFactory $orientatedItemFactory;
 
-    private bool $isBoxRotated = false;
+	private bool $beStrictAboutItemOrdering = false;
 
-    public function __construct(Box $box)
-    {
-        $this->box = $box;
+	private bool $isBoxRotated = false;
 
-        $this->orientatedItemFactory = new OrientatedItemFactory($this->box);
-    }
+	public function __construct( Box $box ) {
+		$this->box = $box;
 
-    public function setSinglePassMode(bool $singlePassMode): void
-    {
-        $this->singlePassMode = $singlePassMode;
-        $this->orientatedItemFactory->setSinglePassMode($singlePassMode);
-    }
+		$this->orientatedItemFactory = new OrientatedItemFactory( $this->box );
+	}
 
-    public function setBoxIsRotated(bool $boxIsRotated): void
-    {
-        $this->isBoxRotated = $boxIsRotated;
-        $this->orientatedItemFactory->setBoxIsRotated($boxIsRotated);
-    }
+	public function setSinglePassMode( bool $singlePassMode ): void {
+		$this->singlePassMode = $singlePassMode;
+		$this->orientatedItemFactory->setSinglePassMode( $singlePassMode );
+	}
 
-    public function beStrictAboutItemOrdering(bool $beStrict): void
-    {
-        $this->beStrictAboutItemOrdering = $beStrict;
-    }
+	public function setBoxIsRotated( bool $boxIsRotated ): void {
+		$this->isBoxRotated = $boxIsRotated;
+		$this->orientatedItemFactory->setBoxIsRotated( $boxIsRotated );
+	}
 
-    /**
-     * Pack items into an individual vertical layer.
-     */
-    public function packLayer(ItemList &$items, PackedItemList $packedItemList, int $startX, int $startY, int $startZ, int $widthForLayer, int $lengthForLayer, int $depthForLayer, int $guidelineLayerDepth, bool $considerStability): PackedLayer
-    {
-        $layer = new PackedLayer();
-        $x = $startX;
-        $y = $startY;
-        $z = $startZ;
-        $rowLength = 0;
-        $prevItem = null;
-        $skippedItems = [];
-        $remainingWeightAllowed = $this->box->getMaxWeight() - $this->box->getEmptyWeight() - $packedItemList->getWeight();
+	public function beStrictAboutItemOrdering( bool $beStrict ): void {
+		$this->beStrictAboutItemOrdering = $beStrict;
+	}
 
-        while ($items->count() > 0) {
-            $itemToPack = $items->extract();
+	/**
+	 * Pack items into an individual vertical layer.
+	 */
+	public function packLayer( ItemList &$items, PackedItemList $packedItemList, int $startX, int $startY, int $startZ, int $widthForLayer, int $lengthForLayer, int $depthForLayer, int $guidelineLayerDepth, bool $considerStability ): PackedLayer {
+		$layer                  = new PackedLayer();
+		$x                      = $startX;
+		$y                      = $startY;
+		$z                      = $startZ;
+		$rowLength              = 0;
+		$prevItem               = null;
+		$skippedItems           = array();
+		$remainingWeightAllowed = $this->box->getMaxWeight() - $this->box->getEmptyWeight() - $packedItemList->getWeight();
 
-            // skip items that will never fit e.g. too heavy
-            if (!$this->checkNonDimensionalConstraints($itemToPack, $remainingWeightAllowed, $packedItemList)) {
-                continue;
-            }
+		while ( $items->count() > 0 ) {
+			$itemToPack = $items->extract();
 
-            $orientatedItem = $this->orientatedItemFactory->getBestOrientation($itemToPack, $prevItem, $items, $widthForLayer - $x, $lengthForLayer - $y, $depthForLayer, $rowLength, $x, $y, $z, $packedItemList, $considerStability);
+			// skip items that will never fit e.g. too heavy
+			if ( ! $this->checkNonDimensionalConstraints( $itemToPack, $remainingWeightAllowed, $packedItemList ) ) {
+				continue;
+			}
 
-            if ($orientatedItem instanceof OrientatedItem) {
-                $packedItem = PackedItem::fromOrientatedItem($orientatedItem, $x, $y, $z);
-                $layer->insert($packedItem);
-                $packedItemList->insert($packedItem);
+			$orientatedItem = $this->orientatedItemFactory->getBestOrientation( $itemToPack, $prevItem, $items, $widthForLayer - $x, $lengthForLayer - $y, $depthForLayer, $rowLength, $x, $y, $z, $packedItemList, $considerStability );
 
-                $rowLength = max($rowLength, $packedItem->getLength());
-                $prevItem = $orientatedItem;
+			if ( $orientatedItem instanceof OrientatedItem ) {
+				$packedItem = PackedItem::fromOrientatedItem( $orientatedItem, $x, $y, $z );
+				$layer->insert( $packedItem );
+				$packedItemList->insert( $packedItem );
 
-                // Figure out if we can stack items on top of this rather than side by side
-                // e.g. when we've packed a tall item, and have just put a shorter one next to it.
-                $stackableDepth = ($guidelineLayerDepth ?: $layer->getDepth()) - $packedItem->getDepth();
-                if ($stackableDepth > 0) {
-                    $stackedLayer = $this->packLayer($items, $packedItemList, $x, $y, $z + $packedItem->getDepth(), $x + $packedItem->getWidth(), $y + $packedItem->getLength(), $stackableDepth, $stackableDepth, $considerStability);
-                    $layer->merge($stackedLayer);
-                }
+				$rowLength = max( $rowLength, $packedItem->getLength() );
+				$prevItem  = $orientatedItem;
 
-                $x += $packedItem->getWidth();
-                $remainingWeightAllowed = $this->box->getMaxWeight() - $this->box->getEmptyWeight() - $packedItemList->getWeight(); // remember may have packed additional items
+				// Figure out if we can stack items on top of this rather than side by side
+				// e.g. when we've packed a tall item, and have just put a shorter one next to it.
+				$stackableDepth = ( $guidelineLayerDepth ?: $layer->getDepth() ) - $packedItem->getDepth();
+				if ( $stackableDepth > 0 ) {
+					$stackedLayer = $this->packLayer( $items, $packedItemList, $x, $y, $z + $packedItem->getDepth(), $x + $packedItem->getWidth(), $y + $packedItem->getLength(), $stackableDepth, $stackableDepth, $considerStability );
+					$layer->merge( $stackedLayer );
+				}
 
-                // might be space available lengthwise across the width of this item, up to the current layer length
-                $layer->merge($this->packLayer($items, $packedItemList, $x - $packedItem->getWidth(), $y + $packedItem->getLength(), $z, $x, $y + $rowLength, $depthForLayer, $layer->getDepth(), $considerStability));
+				$x                     += $packedItem->getWidth();
+				$remainingWeightAllowed = $this->box->getMaxWeight() - $this->box->getEmptyWeight() - $packedItemList->getWeight(); // remember may have packed additional items
 
-                if ($items->count() === 0 && $skippedItems) {
-                    $items = ItemList::fromArray(array_merge($skippedItems, iterator_to_array($items)), true);
-                    $skippedItems = [];
-                }
+				// might be space available lengthwise across the width of this item, up to the current layer length
+				$layer->merge( $this->packLayer( $items, $packedItemList, $x - $packedItem->getWidth(), $y + $packedItem->getLength(), $z, $x, $y + $rowLength, $depthForLayer, $layer->getDepth(), $considerStability ) );
 
-                continue;
-            }
+				if ( $items->count() === 0 && $skippedItems ) {
+					$items        = ItemList::fromArray( array_merge( $skippedItems, iterator_to_array( $items ) ), true );
+					$skippedItems = array();
+				}
 
-            if (!$this->beStrictAboutItemOrdering && $items->count() > 0) { // skip for now, move on to the next item
-                $skippedItems[] = $itemToPack;
-                // abandon here if next item is the same, no point trying to keep going. Last time is not skipped, need that to trigger appropriate reset logic
-                while ($items->count() > 1 && self::isSameDimensions($itemToPack, $items->top())) {
-                    $skippedItems[] = $items->extract();
-                }
-                continue;
-            }
+				continue;
+			}
 
-            if ($x > $startX) {
-                $y += $rowLength;
-                $x = $startX;
-                $rowLength = 0;
-                $skippedItems[] = $itemToPack;
-                $items = ItemList::fromArray(array_merge($skippedItems, iterator_to_array($items)), true);
-                $skippedItems = [];
-                $prevItem = null;
-                continue;
-            }
+			if ( ! $this->beStrictAboutItemOrdering && $items->count() > 0 ) { // skip for now, move on to the next item
+				$skippedItems[] = $itemToPack;
+				// abandon here if next item is the same, no point trying to keep going. Last time is not skipped, need that to trigger appropriate reset logic
+				while ( $items->count() > 1 && self::isSameDimensions( $itemToPack, $items->top() ) ) {
+					$skippedItems[] = $items->extract();
+				}
+				continue;
+			}
 
-            $skippedItems[] = $itemToPack;
+			if ( $x > $startX ) {
+				$y             += $rowLength;
+				$x              = $startX;
+				$rowLength      = 0;
+				$skippedItems[] = $itemToPack;
+				$items          = ItemList::fromArray( array_merge( $skippedItems, iterator_to_array( $items ) ), true );
+				$skippedItems   = array();
+				$prevItem       = null;
+				continue;
+			}
 
-            $items = ItemList::fromArray(array_merge($skippedItems, iterator_to_array($items)), true);
+			$skippedItems[] = $itemToPack;
 
-            return $layer;
-        }
+			$items = ItemList::fromArray( array_merge( $skippedItems, iterator_to_array( $items ) ), true );
 
-        return $layer;
-    }
+			return $layer;
+		}
 
-    /**
-     * As well as purely dimensional constraints, there are other constraints that need to be met
-     * e.g. weight limits or item-specific restrictions (e.g. max <x> batteries per box).
-     */
-    private function checkNonDimensionalConstraints(Item $itemToPack, int $remainingWeightAllowed, PackedItemList $packedItemList): bool
-    {
-        $customConstraintsOK = true;
-        if ($itemToPack instanceof ConstrainedItem && !$this->box instanceof WorkingVolume) {
-            $customConstraintsOK = $itemToPack->canBePackedInBox($packedItemList, $this->box);
-        }
+		return $layer;
+	}
 
-        return $customConstraintsOK && $itemToPack->getWeight() <= $remainingWeightAllowed;
-    }
+	/**
+	 * As well as purely dimensional constraints, there are other constraints that need to be met
+	 * e.g. weight limits or item-specific restrictions (e.g. max <x> batteries per box).
+	 */
+	private function checkNonDimensionalConstraints( Item $itemToPack, int $remainingWeightAllowed, PackedItemList $packedItemList ): bool {
+		$customConstraintsOK = true;
+		if ( $itemToPack instanceof ConstrainedItem && ! $this->box instanceof WorkingVolume ) {
+			$customConstraintsOK = $itemToPack->canBePackedInBox( $packedItemList, $this->box );
+		}
 
-    /**
-     * Compare two items to see if they have same dimensions.
-     */
-    private static function isSameDimensions(Item $itemA, Item $itemB): bool
-    {
-        if ($itemA === $itemB) {
-            return true;
-        }
-        $itemADimensions = [$itemA->getWidth(), $itemA->getLength(), $itemA->getDepth()];
-        $itemBDimensions = [$itemB->getWidth(), $itemB->getLength(), $itemB->getDepth()];
-        sort($itemADimensions);
-        sort($itemBDimensions);
+		return $customConstraintsOK && $itemToPack->getWeight() <= $remainingWeightAllowed;
+	}
 
-        return $itemADimensions === $itemBDimensions;
-    }
+	/**
+	 * Compare two items to see if they have same dimensions.
+	 */
+	private static function isSameDimensions( Item $itemA, Item $itemB ): bool {
+		if ( $itemA === $itemB ) {
+			return true;
+		}
+		$itemADimensions = array( $itemA->getWidth(), $itemA->getLength(), $itemA->getDepth() );
+		$itemBDimensions = array( $itemB->getWidth(), $itemB->getLength(), $itemB->getDepth() );
+		sort( $itemADimensions );
+		sort( $itemBDimensions );
+
+		return $itemADimensions === $itemBDimensions;
+	}
 }

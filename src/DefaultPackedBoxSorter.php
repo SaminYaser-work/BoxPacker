@@ -6,21 +6,20 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
+namespace SaminYaser\BoxPacker;
 
-class DefaultPackedBoxSorter implements PackedBoxSorter
-{
-    public function compare(PackedBox $boxA, PackedBox $boxB): int
-    {
-        $choice = $boxB->getItems()->count() <=> $boxA->getItems()->count();
+class DefaultPackedBoxSorter implements PackedBoxSorter {
 
-        if ($choice === 0) {
-            $choice = $boxB->getVolumeUtilisation() <=> $boxA->getVolumeUtilisation();
-        }
-        if ($choice === 0) {
-            $choice = $boxB->getUsedVolume() <=> $boxA->getUsedVolume();
-        }
+	public function compare( PackedBox $boxA, PackedBox $boxB ): int {
+		$choice = $boxB->getItems()->count() <=> $boxA->getItems()->count();
 
-        return $choice;
-    }
+		if ( $choice === 0 ) {
+			$choice = $boxB->getVolumeUtilisation() <=> $boxA->getVolumeUtilisation();
+		}
+		if ( $choice === 0 ) {
+			$choice = $boxB->getUsedVolume() <=> $boxA->getUsedVolume();
+		}
+
+		return $choice;
+	}
 }

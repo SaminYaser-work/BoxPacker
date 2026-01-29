@@ -6,7 +6,7 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
+namespace SaminYaser\BoxPacker;
 
 use function usort;
 
@@ -15,39 +15,37 @@ use function usort;
  *
  * @internal
  */
-class LayerStabiliser
-{
-    /**
-     * @param PackedLayer[] $packedLayers
-     *
-     * @return PackedLayer[]
-     */
-    public function stabilise(array $packedLayers): array
-    {
-        // first re-order according to footprint
-        $stabilisedLayers = [];
-        usort($packedLayers, [$this, 'compare']);
+class LayerStabiliser {
 
-        // then for each item in the layer, re-calculate each item's z position
-        $currentZ = 0;
-        foreach ($packedLayers as $oldZLayer) {
-            $oldZStart = $oldZLayer->getStartZ();
-            $newZLayer = new PackedLayer();
-            foreach ($oldZLayer->getItems() as $oldZItem) {
-                $newZ = $oldZItem->getZ() - $oldZStart + $currentZ;
-                $newZItem = new PackedItem($oldZItem->getItem(), $oldZItem->getX(), $oldZItem->getY(), $newZ, $oldZItem->getWidth(), $oldZItem->getLength(), $oldZItem->getDepth());
-                $newZLayer->insert($newZItem);
-            }
+	/**
+	 * @param PackedLayer[] $packedLayers
+	 *
+	 * @return PackedLayer[]
+	 */
+	public function stabilise( array $packedLayers ): array {
+		// first re-order according to footprint
+		$stabilisedLayers = array();
+		usort( $packedLayers, array( $this, 'compare' ) );
 
-            $stabilisedLayers[] = $newZLayer;
-            $currentZ += $newZLayer->getDepth();
-        }
+		// then for each item in the layer, re-calculate each item's z position
+		$currentZ = 0;
+		foreach ( $packedLayers as $oldZLayer ) {
+			$oldZStart = $oldZLayer->getStartZ();
+			$newZLayer = new PackedLayer();
+			foreach ( $oldZLayer->getItems() as $oldZItem ) {
+				$newZ     = $oldZItem->getZ() - $oldZStart + $currentZ;
+				$newZItem = new PackedItem( $oldZItem->getItem(), $oldZItem->getX(), $oldZItem->getY(), $newZ, $oldZItem->getWidth(), $oldZItem->getLength(), $oldZItem->getDepth() );
+				$newZLayer->insert( $newZItem );
+			}
 
-        return $stabilisedLayers;
-    }
+			$stabilisedLayers[] = $newZLayer;
+			$currentZ          += $newZLayer->getDepth();
+		}
 
-    private function compare(PackedLayer $layerA, PackedLayer $layerB): int
-    {
-        return ($layerB->getFootprint() <=> $layerA->getFootprint()) ?: ($layerB->getDepth() <=> $layerA->getDepth());
-    }
+		return $stabilisedLayers;
+	}
+
+	private function compare( PackedLayer $layerA, PackedLayer $layerB ): int {
+		return ( $layerB->getFootprint() <=> $layerA->getFootprint() ) ?: ( $layerB->getDepth() <=> $layerA->getDepth() );
+	}
 }

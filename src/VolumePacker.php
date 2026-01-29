@@ -6,9 +6,7 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
-
-
+namespace SaminYaser\BoxPacker;
 
 use function array_map;
 use function count;
@@ -19,226 +17,217 @@ use function usort;
 /**
  * Actual packer.
  */
-class VolumePacker
-{
+class VolumePacker {
 
-    /**
-     * Box to pack items into.
-     */
-    protected Box $box;
 
-    /**
-     * List of items to be packed.
-     */
-    protected ItemList $items;
+	/**
+	 * Box to pack items into.
+	 */
+	protected Box $box;
 
-    /**
-     * Whether the packer is in single-pass mode.
-     */
-    protected bool $singlePassMode = false;
+	/**
+	 * List of items to be packed.
+	 */
+	protected ItemList $items;
 
-    /**
-     * Whether the packer should only try packing along the width.
-     */
-    protected bool $packAcrossWidthOnly = false;
+	/**
+	 * Whether the packer is in single-pass mode.
+	 */
+	protected bool $singlePassMode = false;
 
-    protected bool $beStrictAboutItemOrdering = false;
+	/**
+	 * Whether the packer should only try packing along the width.
+	 */
+	protected bool $packAcrossWidthOnly = false;
 
-    private LayerPacker $layerPacker;
+	protected bool $beStrictAboutItemOrdering = false;
 
-    private bool $hasConstrainedItems;
+	private LayerPacker $layerPacker;
 
-    public function __construct(Box $box, ItemList $items)
-    {
-        $this->box = $box;
-        $this->items = clone $items;
+	private bool $hasConstrainedItems;
 
-        $this->hasConstrainedItems = $items->hasConstrainedItems();
+	public function __construct( Box $box, ItemList $items ) {
+		$this->box   = $box;
+		$this->items = clone $items;
 
-        $this->layerPacker = new LayerPacker($this->box);
-    }
+		$this->hasConstrainedItems = $items->hasConstrainedItems();
 
-    public function packAcrossWidthOnly(): void
-    {
-        $this->packAcrossWidthOnly = true;
-    }
+		$this->layerPacker = new LayerPacker( $this->box );
+	}
 
-    public function beStrictAboutItemOrdering(bool $beStrict): void
-    {
-        $this->beStrictAboutItemOrdering = $beStrict;
-        $this->layerPacker->beStrictAboutItemOrdering($beStrict);
-    }
+	public function packAcrossWidthOnly(): void {
+		$this->packAcrossWidthOnly = true;
+	}
 
-    /**
-     * @internal
-     */
-    public function setSinglePassMode(bool $singlePassMode): void
-    {
-        $this->singlePassMode = $singlePassMode;
-        if ($singlePassMode) {
-            $this->packAcrossWidthOnly = true;
-        }
-        $this->layerPacker->setSinglePassMode($singlePassMode);
-    }
+	public function beStrictAboutItemOrdering( bool $beStrict ): void {
+		$this->beStrictAboutItemOrdering = $beStrict;
+		$this->layerPacker->beStrictAboutItemOrdering( $beStrict );
+	}
 
-    /**
-     * Pack as many items as possible into specific given box.
-     *
-     * @return PackedBox packed box
-     */
-    public function pack(): PackedBox
-    {
-        $rotationsToTest = [false];
-        if (!$this->packAcrossWidthOnly) {
-            $rotationsToTest[] = true;
-        }
+	/**
+	 * @internal
+	 */
+	public function setSinglePassMode( bool $singlePassMode ): void {
+		$this->singlePassMode = $singlePassMode;
+		if ( $singlePassMode ) {
+			$this->packAcrossWidthOnly = true;
+		}
+		$this->layerPacker->setSinglePassMode( $singlePassMode );
+	}
 
-        $boxPermutations = [];
-        foreach ($rotationsToTest as $rotation) {
-            if ($rotation) {
-                $boxWidth = $this->box->getInnerLength();
-                $boxLength = $this->box->getInnerWidth();
-            } else {
-                $boxWidth = $this->box->getInnerWidth();
-                $boxLength = $this->box->getInnerLength();
-            }
+	/**
+	 * Pack as many items as possible into specific given box.
+	 *
+	 * @return PackedBox packed box
+	 */
+	public function pack(): PackedBox {
+		$rotationsToTest = array( false );
+		if ( ! $this->packAcrossWidthOnly ) {
+			$rotationsToTest[] = true;
+		}
 
-            $boxPermutation = $this->packRotation($boxWidth, $boxLength);
-            if ($boxPermutation->getItems()->count() === $this->items->count()) {
-                return $boxPermutation;
-            }
+		$boxPermutations = array();
+		foreach ( $rotationsToTest as $rotation ) {
+			if ( $rotation ) {
+				$boxWidth  = $this->box->getInnerLength();
+				$boxLength = $this->box->getInnerWidth();
+			} else {
+				$boxWidth  = $this->box->getInnerWidth();
+				$boxLength = $this->box->getInnerLength();
+			}
 
-            $boxPermutations[] = $boxPermutation;
-        }
+			$boxPermutation = $this->packRotation( $boxWidth, $boxLength );
+			if ( $boxPermutation->getItems()->count() === $this->items->count() ) {
+				return $boxPermutation;
+			}
 
-        usort($boxPermutations, static fn (PackedBox $a, PackedBox $b) => $b->getVolumeUtilisation() <=> $a->getVolumeUtilisation());
+			$boxPermutations[] = $boxPermutation;
+		}
 
-        return reset($boxPermutations);
-    }
+		usort( $boxPermutations, static fn ( PackedBox $a, PackedBox $b ) => $b->getVolumeUtilisation() <=> $a->getVolumeUtilisation() );
 
-    /**
-     * Pack as many items as possible into specific given box.
-     *
-     * @return PackedBox packed box
-     */
-    private function packRotation(int $boxWidth, int $boxLength): PackedBox
-    {
-        $this->layerPacker->setBoxIsRotated($this->box->getInnerWidth() !== $boxWidth);
+		return reset( $boxPermutations );
+	}
 
-        /** @var PackedLayer[] $layers */
-        $layers = [];
-        $items = clone $this->items;
+	/**
+	 * Pack as many items as possible into specific given box.
+	 *
+	 * @return PackedBox packed box
+	 */
+	private function packRotation( int $boxWidth, int $boxLength ): PackedBox {
+		$this->layerPacker->setBoxIsRotated( $this->box->getInnerWidth() !== $boxWidth );
 
-        while ($items->count() > 0) {
-            $layerStartDepth = static::getCurrentPackedDepth($layers);
-            $packedItemList = $this->getPackedItemList($layers);
+		/** @var PackedLayer[] $layers */
+		$layers = array();
+		$items  = clone $this->items;
 
-            // do a preliminary layer pack to get the depth used
-            $preliminaryItems = clone $items;
-            $preliminaryLayer = $this->layerPacker->packLayer($preliminaryItems, clone $packedItemList, 0, 0, $layerStartDepth, $boxWidth, $boxLength, $this->box->getInnerDepth() - $layerStartDepth, 0, true);
-            if (count($preliminaryLayer->getItems()) === 0) {
-                break;
-            }
+		while ( $items->count() > 0 ) {
+			$layerStartDepth = static::getCurrentPackedDepth( $layers );
+			$packedItemList  = $this->getPackedItemList( $layers );
 
-            $preliminaryLayerDepth = $preliminaryLayer->getDepth();
-            if ($preliminaryLayerDepth === $preliminaryLayer->getItems()[0]->getDepth()) { // preliminary === final
-                $layers[] = $preliminaryLayer;
-                $items = $preliminaryItems;
-            } else { // redo with now-known-depth so that we can stack to that height from the first item
-                $layers[] = $this->layerPacker->packLayer($items, $packedItemList, 0, 0, $layerStartDepth, $boxWidth, $boxLength, $this->box->getInnerDepth() - $layerStartDepth, $preliminaryLayerDepth, true);
-            }
-        }
+			// do a preliminary layer pack to get the depth used
+			$preliminaryItems = clone $items;
+			$preliminaryLayer = $this->layerPacker->packLayer( $preliminaryItems, clone $packedItemList, 0, 0, $layerStartDepth, $boxWidth, $boxLength, $this->box->getInnerDepth() - $layerStartDepth, 0, true );
+			if ( count( $preliminaryLayer->getItems() ) === 0 ) {
+				break;
+			}
 
-        if (!$this->singlePassMode && $layers) {
-            $layers = $this->stabiliseLayers($layers);
+			$preliminaryLayerDepth = $preliminaryLayer->getDepth();
+			if ( $preliminaryLayerDepth === $preliminaryLayer->getItems()[0]->getDepth() ) { // preliminary === final
+				$layers[] = $preliminaryLayer;
+				$items    = $preliminaryItems;
+			} else { // redo with now-known-depth so that we can stack to that height from the first item
+				$layers[] = $this->layerPacker->packLayer( $items, $packedItemList, 0, 0, $layerStartDepth, $boxWidth, $boxLength, $this->box->getInnerDepth() - $layerStartDepth, $preliminaryLayerDepth, true );
+			}
+		}
 
-            // having packed layers, there may be tall, narrow gaps at the ends that can be utilised
-            $maxLayerWidth = max(array_map(static fn (PackedLayer $layer) => $layer->getEndX(), $layers));
-            $layers[] = $this->layerPacker->packLayer($items, $this->getPackedItemList($layers), $maxLayerWidth, 0, 0, $boxWidth, $boxLength, $this->box->getInnerDepth(), $this->box->getInnerDepth(), false);
+		if ( ! $this->singlePassMode && $layers ) {
+			$layers = $this->stabiliseLayers( $layers );
 
-            $maxLayerLength = max(array_map(static fn (PackedLayer $layer) => $layer->getEndY(), $layers));
-            $layers[] = $this->layerPacker->packLayer($items, $this->getPackedItemList($layers), 0, $maxLayerLength, 0, $boxWidth, $boxLength, $this->box->getInnerDepth(), $this->box->getInnerDepth(), false);
-        }
+			// having packed layers, there may be tall, narrow gaps at the ends that can be utilised
+			$maxLayerWidth = max( array_map( static fn ( PackedLayer $layer ) => $layer->getEndX(), $layers ) );
+			$layers[]      = $this->layerPacker->packLayer( $items, $this->getPackedItemList( $layers ), $maxLayerWidth, 0, 0, $boxWidth, $boxLength, $this->box->getInnerDepth(), $this->box->getInnerDepth(), false );
 
-        $layers = $this->correctLayerRotation($layers, $boxWidth);
+			$maxLayerLength = max( array_map( static fn ( PackedLayer $layer ) => $layer->getEndY(), $layers ) );
+			$layers[]       = $this->layerPacker->packLayer( $items, $this->getPackedItemList( $layers ), 0, $maxLayerLength, 0, $boxWidth, $boxLength, $this->box->getInnerDepth(), $this->box->getInnerDepth(), false );
+		}
 
-        return new PackedBox($this->box, $this->getPackedItemList($layers));
-    }
+		$layers = $this->correctLayerRotation( $layers, $boxWidth );
 
-    /**
-     * During packing, it is quite possible that layers have been created that aren't physically stable
-     * i.e. they overhang the ones below.
-     *
-     * This function reorders them so that the ones with the greatest surface area are placed at the bottom
-     *
-     * @param  PackedLayer[] $oldLayers
-     * @return PackedLayer[]
-     */
-    private function stabiliseLayers(array $oldLayers): array
-    {
-        if ($this->hasConstrainedItems || $this->beStrictAboutItemOrdering) { // constraints include position, so cannot change
-            return $oldLayers;
-        }
+		return new PackedBox( $this->box, $this->getPackedItemList( $layers ) );
+	}
 
-        $stabiliser = new LayerStabiliser();
+	/**
+	 * During packing, it is quite possible that layers have been created that aren't physically stable
+	 * i.e. they overhang the ones below.
+	 *
+	 * This function reorders them so that the ones with the greatest surface area are placed at the bottom
+	 *
+	 * @param  PackedLayer[] $oldLayers
+	 * @return PackedLayer[]
+	 */
+	private function stabiliseLayers( array $oldLayers ): array {
+		if ( $this->hasConstrainedItems || $this->beStrictAboutItemOrdering ) { // constraints include position, so cannot change
+			return $oldLayers;
+		}
 
-        return $stabiliser->stabilise($oldLayers);
-    }
+		$stabiliser = new LayerStabiliser();
 
-    /**
-     * Swap back width/length of the packed items to match orientation of the box if needed.
-     *
-     * @param PackedLayer[] $oldLayers
-     *
-     * @return PackedLayer[]
-     */
-    private function correctLayerRotation(array $oldLayers, int $boxWidth): array
-    {
-        if ($this->box->getInnerWidth() === $boxWidth) {
-            return $oldLayers;
-        }
+		return $stabiliser->stabilise( $oldLayers );
+	}
 
-        $newLayers = [];
-        foreach ($oldLayers as $originalLayer) {
-            $newLayer = new PackedLayer();
-            foreach ($originalLayer->getItems() as $item) {
-                $packedItem = new PackedItem($item->getItem(), $item->getY(), $item->getX(), $item->getZ(), $item->getLength(), $item->getWidth(), $item->getDepth());
-                $newLayer->insert($packedItem);
-            }
-            $newLayers[] = $newLayer;
-        }
+	/**
+	 * Swap back width/length of the packed items to match orientation of the box if needed.
+	 *
+	 * @param PackedLayer[] $oldLayers
+	 *
+	 * @return PackedLayer[]
+	 */
+	private function correctLayerRotation( array $oldLayers, int $boxWidth ): array {
+		if ( $this->box->getInnerWidth() === $boxWidth ) {
+			return $oldLayers;
+		}
 
-        return $newLayers;
-    }
+		$newLayers = array();
+		foreach ( $oldLayers as $originalLayer ) {
+			$newLayer = new PackedLayer();
+			foreach ( $originalLayer->getItems() as $item ) {
+				$packedItem = new PackedItem( $item->getItem(), $item->getY(), $item->getX(), $item->getZ(), $item->getLength(), $item->getWidth(), $item->getDepth() );
+				$newLayer->insert( $packedItem );
+			}
+			$newLayers[] = $newLayer;
+		}
 
-    /**
-     * Generate a single list of items packed.
-     * @param PackedLayer[] $layers
-     */
-    private function getPackedItemList(array $layers): PackedItemList
-    {
-        $packedItemList = new PackedItemList();
-        foreach ($layers as $layer) {
-            foreach ($layer->getItems() as $packedItem) {
-                $packedItemList->insert($packedItem);
-            }
-        }
+		return $newLayers;
+	}
 
-        return $packedItemList;
-    }
+	/**
+	 * Generate a single list of items packed.
+	 *
+	 * @param PackedLayer[] $layers
+	 */
+	private function getPackedItemList( array $layers ): PackedItemList {
+		$packedItemList = new PackedItemList();
+		foreach ( $layers as $layer ) {
+			foreach ( $layer->getItems() as $packedItem ) {
+				$packedItemList->insert( $packedItem );
+			}
+		}
 
-    /**
-     * Return the current packed depth.
-     *
-     * @param PackedLayer[] $layers
-     */
-    private static function getCurrentPackedDepth(array $layers): int
-    {
-        $depth = 0;
-        foreach ($layers as $layer) {
-            $depth += $layer->getDepth();
-        }
+		return $packedItemList;
+	}
 
-        return $depth;
-    }
+	/**
+	 * Return the current packed depth.
+	 *
+	 * @param PackedLayer[] $layers
+	 */
+	private static function getCurrentPackedDepth( array $layers ): int {
+		$depth = 0;
+		foreach ( $layers as $layer ) {
+			$depth += $layer->getDepth();
+		}
+
+		return $depth;
+	}
 }

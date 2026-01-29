@@ -6,7 +6,7 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
+namespace SaminYaser\BoxPacker;
 
 use JsonSerializable;
 use ReturnTypeWillChange;
@@ -18,122 +18,113 @@ use function sort;
 /**
  * An item to be packed.
  */
-class OrientatedItem implements JsonSerializable
-{
-    protected Item $item;
+class OrientatedItem implements JsonSerializable {
 
-    protected int $width;
+	protected Item $item;
 
-    protected int $length;
+	protected int $width;
 
-    protected int $depth;
+	protected int $length;
 
-    protected int $surfaceFootprint;
+	protected int $depth;
 
-    /**
-     * @var array<string, bool>
-     */
-    protected static array $stabilityCache = [];
+	protected int $surfaceFootprint;
 
-    /**
-     * @var int[]
-     */
-    protected array $dimensionsAsArray;
+	/**
+	 * @var array<string, bool>
+	 */
+	protected static array $stabilityCache = array();
 
-    public function __construct(Item $item, int $width, int $length, int $depth)
-    {
-        $this->item = $item;
-        $this->width = $width;
-        $this->length = $length;
-        $this->depth = $depth;
-        $this->surfaceFootprint = $width * $length;
+	/**
+	 * @var int[]
+	 */
+	protected array $dimensionsAsArray;
 
-        $this->dimensionsAsArray = [$width, $length, $depth];
-        sort($this->dimensionsAsArray);
-    }
+	public function __construct( Item $item, int $width, int $length, int $depth ) {
+		$this->item             = $item;
+		$this->width            = $width;
+		$this->length           = $length;
+		$this->depth            = $depth;
+		$this->surfaceFootprint = $width * $length;
 
-    /**
-     * Item.
-     */
-    public function getItem(): Item
-    {
-        return $this->item;
-    }
+		$this->dimensionsAsArray = array( $width, $length, $depth );
+		sort( $this->dimensionsAsArray );
+	}
 
-    /**
-     * Item width in mm in it's packed orientation.
-     */
-    public function getWidth(): int
-    {
-        return $this->width;
-    }
+	/**
+	 * Item.
+	 */
+	public function getItem(): Item {
+		return $this->item;
+	}
 
-    /**
-     * Item length in mm in it's packed orientation.
-     */
-    public function getLength(): int
-    {
-        return $this->length;
-    }
+	/**
+	 * Item width in mm in it's packed orientation.
+	 */
+	public function getWidth(): int {
+		return $this->width;
+	}
 
-    /**
-     * Item depth in mm in it's packed orientation.
-     */
-    public function getDepth(): int
-    {
-        return $this->depth;
-    }
+	/**
+	 * Item length in mm in it's packed orientation.
+	 */
+	public function getLength(): int {
+		return $this->length;
+	}
 
-    /**
-     * Calculate the surface footprint of the current orientation.
-     */
-    public function getSurfaceFootprint(): int
-    {
-        return $this->surfaceFootprint;
-    }
+	/**
+	 * Item depth in mm in it's packed orientation.
+	 */
+	public function getDepth(): int {
+		return $this->depth;
+	}
 
-    /**
-     * Is this item stable (low centre of gravity), calculated as if the tipping point is >15 degrees.
-     *
-     * N.B. Assumes equal weight distribution.
-     */
-    public function isStable(): bool
-    {
-        $cacheKey = $this->width . '|' . $this->length . '|' . $this->depth;
+	/**
+	 * Calculate the surface footprint of the current orientation.
+	 */
+	public function getSurfaceFootprint(): int {
+		return $this->surfaceFootprint;
+	}
 
-        return static::$stabilityCache[$cacheKey] ?? (static::$stabilityCache[$cacheKey] = atan(min($this->length, $this->width) / ($this->depth ?: 1)) > 0.261);
-    }
+	/**
+	 * Is this item stable (low centre of gravity), calculated as if the tipping point is >15 degrees.
+	 *
+	 * N.B. Assumes equal weight distribution.
+	 */
+	public function isStable(): bool {
+		$cacheKey = $this->width . '|' . $this->length . '|' . $this->depth;
 
-    /**
-     * Is the supplied item the same size as this one?
-     *
-     * @internal
-     */
-    public function isSameDimensions(Item $item): bool
-    {
-        if ($item === $this->item) {
-            return true;
-        }
+		return static::$stabilityCache[ $cacheKey ] ?? ( static::$stabilityCache[ $cacheKey ] = atan( min( $this->length, $this->width ) / ( $this->depth ?: 1 ) ) > 0.261 );
+	}
 
-        $itemDimensions = [$item->getWidth(), $item->getLength(), $item->getDepth()];
-        sort($itemDimensions);
+	/**
+	 * Is the supplied item the same size as this one?
+	 *
+	 * @internal
+	 */
+	public function isSameDimensions( Item $item ): bool {
+		if ( $item === $this->item ) {
+			return true;
+		}
 
-        return $this->dimensionsAsArray === $itemDimensions;
-    }
+		$itemDimensions = array( $item->getWidth(), $item->getLength(), $item->getDepth() );
+		sort( $itemDimensions );
 
-    #[ReturnTypeWillChange]
-    public function jsonSerialize()/* : mixed */
-    {
-        return [
-            'item' => $this->item,
-            'width' => $this->width,
-            'length' => $this->length,
-            'depth' => $this->depth,
-        ];
-    }
+		return $this->dimensionsAsArray === $itemDimensions;
+	}
 
-    public function __toString(): string
-    {
-        return $this->width . '|' . $this->length . '|' . $this->depth;
-    }
+	#[ReturnTypeWillChange]
+	public function jsonSerialize() {
+		/* : mixed */
+		return array(
+			'item'   => $this->item,
+			'width'  => $this->width,
+			'length' => $this->length,
+			'depth'  => $this->depth,
+		);
+	}
+
+	public function __toString(): string {
+		return $this->width . '|' . $this->length . '|' . $this->depth;
+	}
 }

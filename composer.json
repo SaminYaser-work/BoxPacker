@@ -1,5 +1,5 @@
 {
-    "name": "dvdoug/boxpacker",
+    "name": "saminyaser/boxpacker",
     "description": "An implementation of the 3D (actually 4D) bin packing/knapsack problem (aka creating parcels by putting items into boxes)",
     "keywords": [
         "packing",
@@ -16,10 +16,10 @@
         "container"
     ],
     "type": "library",
-    "homepage": "https://boxpacker.io/",
+    "homepage": "https://yaser.com.bd/",
     "authors": [
         {
-            "name": "Doug Wright",
+            "name": "Samin Yaser",
             "role": "Developer"
         }
     ],
@@ -38,7 +38,7 @@
     },
     "autoload": {
         "psr-4": {
-            "DVDoug\\BoxPacker\\": "src/"
+            "SaminYaser\\BoxPacker\\": "src/"
         }
     }
 }

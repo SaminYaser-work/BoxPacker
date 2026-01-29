@@ -6,7 +6,7 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
+namespace SaminYaser\BoxPacker;
 
 use JsonSerializable;
 use ReturnTypeWillChange;
@@ -20,204 +20,188 @@ use function is_array;
 /**
  * A "box" with items.
  */
-class PackedBox implements JsonSerializable
-{
-    /**
-     * Box used.
-     */
-    protected Box $box;
+class PackedBox implements JsonSerializable {
 
-    /**
-     * Items in the box.
-     */
-    protected PackedItemList $items;
+	/**
+	 * Box used.
+	 */
+	protected Box $box;
 
-    /**
-     * Total weight of items in the box.
-     */
-    protected int $itemWeight = 0;
+	/**
+	 * Items in the box.
+	 */
+	protected PackedItemList $items;
 
-    /**
-     * Volume used for items as % of box.
-     */
-    protected float $volumeUtilisation;
+	/**
+	 * Total weight of items in the box.
+	 */
+	protected int $itemWeight = 0;
 
-    /**
-     * Get box used.
-     */
-    public function getBox(): Box
-    {
-        return $this->box;
-    }
+	/**
+	 * Volume used for items as % of box.
+	 */
+	protected float $volumeUtilisation;
 
-    /**
-     * Get items packed.
-     */
-    public function getItems(): PackedItemList
-    {
-        return $this->items;
-    }
+	/**
+	 * Get box used.
+	 */
+	public function getBox(): Box {
+		return $this->box;
+	}
 
-    /**
-     * Get packed weight.
-     *
-     * @return int weight in grams
-     */
-    public function getWeight(): int
-    {
-        return $this->box->getEmptyWeight() + $this->getItemWeight();
-    }
+	/**
+	 * Get items packed.
+	 */
+	public function getItems(): PackedItemList {
+		return $this->items;
+	}
 
-    /**
-     * Get packed weight of the items only.
-     *
-     * @return int weight in grams
-     */
-    public function getItemWeight(): int
-    {
-        return $this->itemWeight;
-    }
+	/**
+	 * Get packed weight.
+	 *
+	 * @return int weight in grams
+	 */
+	public function getWeight(): int {
+		return $this->box->getEmptyWeight() + $this->getItemWeight();
+	}
 
-    /**
-     * Get remaining width inside box for another item.
-     */
-    public function getRemainingWidth(): int
-    {
-        return $this->box->getInnerWidth() - $this->getUsedWidth();
-    }
+	/**
+	 * Get packed weight of the items only.
+	 *
+	 * @return int weight in grams
+	 */
+	public function getItemWeight(): int {
+		return $this->itemWeight;
+	}
 
-    /**
-     * Get remaining length inside box for another item.
-     */
-    public function getRemainingLength(): int
-    {
-        return $this->box->getInnerLength() - $this->getUsedLength();
-    }
+	/**
+	 * Get remaining width inside box for another item.
+	 */
+	public function getRemainingWidth(): int {
+		return $this->box->getInnerWidth() - $this->getUsedWidth();
+	}
 
-    /**
-     * Get remaining depth inside box for another item.
-     */
-    public function getRemainingDepth(): int
-    {
-        return $this->box->getInnerDepth() - $this->getUsedDepth();
-    }
+	/**
+	 * Get remaining length inside box for another item.
+	 */
+	public function getRemainingLength(): int {
+		return $this->box->getInnerLength() - $this->getUsedLength();
+	}
 
-    /**
-     * Used width inside box for packing items.
-     */
-    public function getUsedWidth(): int
-    {
-        $maxWidth = 0;
+	/**
+	 * Get remaining depth inside box for another item.
+	 */
+	public function getRemainingDepth(): int {
+		return $this->box->getInnerDepth() - $this->getUsedDepth();
+	}
 
-        foreach ($this->items as $item) {
-            $maxWidth = max($maxWidth, $item->getX() + $item->getWidth());
-        }
+	/**
+	 * Used width inside box for packing items.
+	 */
+	public function getUsedWidth(): int {
+		$maxWidth = 0;
 
-        return $maxWidth;
-    }
+		foreach ( $this->items as $item ) {
+			$maxWidth = max( $maxWidth, $item->getX() + $item->getWidth() );
+		}
 
-    /**
-     * Used length inside box for packing items.
-     */
-    public function getUsedLength(): int
-    {
-        $maxLength = 0;
+		return $maxWidth;
+	}
 
-        foreach ($this->items as $item) {
-            $maxLength = max($maxLength, $item->getY() + $item->getLength());
-        }
+	/**
+	 * Used length inside box for packing items.
+	 */
+	public function getUsedLength(): int {
+		$maxLength = 0;
 
-        return $maxLength;
-    }
+		foreach ( $this->items as $item ) {
+			$maxLength = max( $maxLength, $item->getY() + $item->getLength() );
+		}
 
-    /**
-     * Used depth inside box for packing items.
-     */
-    public function getUsedDepth(): int
-    {
-        $maxDepth = 0;
+		return $maxLength;
+	}
 
-        foreach ($this->items as $item) {
-            $maxDepth = max($maxDepth, $item->getZ() + $item->getDepth());
-        }
+	/**
+	 * Used depth inside box for packing items.
+	 */
+	public function getUsedDepth(): int {
+		$maxDepth = 0;
 
-        return $maxDepth;
-    }
+		foreach ( $this->items as $item ) {
+			$maxDepth = max( $maxDepth, $item->getZ() + $item->getDepth() );
+		}
 
-    /**
-     * Get remaining weight inside box for another item.
-     */
-    public function getRemainingWeight(): int
-    {
-        return $this->box->getMaxWeight() - $this->getWeight();
-    }
+		return $maxDepth;
+	}
 
-    public function getInnerVolume(): int
-    {
-        return $this->box->getInnerWidth() * $this->box->getInnerLength() * $this->box->getInnerDepth();
-    }
+	/**
+	 * Get remaining weight inside box for another item.
+	 */
+	public function getRemainingWeight(): int {
+		return $this->box->getMaxWeight() - $this->getWeight();
+	}
 
-    /**
-     * Get used volume of the packed box.
-     */
-    public function getUsedVolume(): int
-    {
-        return $this->items->getVolume();
-    }
+	public function getInnerVolume(): int {
+		return $this->box->getInnerWidth() * $this->box->getInnerLength() * $this->box->getInnerDepth();
+	}
 
-    /**
-     * Get unused volume of the packed box.
-     */
-    public function getUnusedVolume(): int
-    {
-        return $this->getInnerVolume() - $this->getUsedVolume();
-    }
+	/**
+	 * Get used volume of the packed box.
+	 */
+	public function getUsedVolume(): int {
+		return $this->items->getVolume();
+	}
 
-    /**
-     * Get volume utilisation of the packed box.
-     */
-    public function getVolumeUtilisation(): float
-    {
-        return $this->volumeUtilisation;
-    }
+	/**
+	 * Get unused volume of the packed box.
+	 */
+	public function getUnusedVolume(): int {
+		return $this->getInnerVolume() - $this->getUsedVolume();
+	}
 
-    public function __construct(Box $box, PackedItemList $packedItemList)
-    {
-        $this->box = $box;
-        $this->items = $packedItemList;
+	/**
+	 * Get volume utilisation of the packed box.
+	 */
+	public function getVolumeUtilisation(): float {
+		return $this->volumeUtilisation;
+	}
 
-        foreach ($this->items as $item) {
-            $this->itemWeight += $item->getItem()->getWeight();
-        }
+	public function __construct( Box $box, PackedItemList $packedItemList ) {
+		$this->box   = $box;
+		$this->items = $packedItemList;
 
-        $this->volumeUtilisation = round($this->getUsedVolume() / ($this->getInnerVolume() ?: 1) * 100, 1);
-    }
+		foreach ( $this->items as $item ) {
+			$this->itemWeight += $item->getItem()->getWeight();
+		}
 
-    #[ReturnTypeWillChange]
-    public function jsonSerialize()/* : mixed */
-    {
-        $userValues = [];
+		$this->volumeUtilisation = round( $this->getUsedVolume() / ( $this->getInnerVolume() ?: 1 ) * 100, 1 );
+	}
 
-        if ($this->box instanceof JsonSerializable) {
-            $userSerialisation = $this->box->jsonSerialize();
-            if (is_array($userSerialisation)) {
-                $userValues = $userSerialisation;
-            } else {
-                $userValues = ['extra' => $userSerialisation];
-            }
-        }
+	#[ReturnTypeWillChange]
+	public function jsonSerialize() {
+		/* : mixed */
+		$userValues = array();
 
-        return [
-            'box' => array_merge(
-                $userValues,
-                [
-                    'reference' => $this->box->getReference(),
-                    'innerWidth' => $this->box->getInnerWidth(),
-                    'innerLength' => $this->box->getInnerLength(),
-                    'innerDepth' => $this->box->getInnerDepth(),
-                ]
-            ),
-            'items' => iterator_to_array($this->items),
-        ];
-    }
+		if ( $this->box instanceof JsonSerializable ) {
+			$userSerialisation = $this->box->jsonSerialize();
+			if ( is_array( $userSerialisation ) ) {
+				$userValues = $userSerialisation;
+			} else {
+				$userValues = array( 'extra' => $userSerialisation );
+			}
+		}
+
+		return array(
+			'box'   => array_merge(
+				$userValues,
+				array(
+					'reference'   => $this->box->getReference(),
+					'innerWidth'  => $this->box->getInnerWidth(),
+					'innerLength' => $this->box->getInnerLength(),
+					'innerDepth'  => $this->box->getInnerDepth(),
+				)
+			),
+			'items' => iterator_to_array( $this->items ),
+		);
+	}
 }

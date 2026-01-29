@@ -6,7 +6,7 @@
  */
 declare(strict_types=1);
 
-namespace DVDoug\BoxPacker;
+namespace SaminYaser\BoxPacker;
 
 use ArrayIterator;
 use Countable;
@@ -23,141 +23,131 @@ use function usort;
 /**
  * List of packed boxes.
  */
-class PackedBoxList implements IteratorAggregate, Countable, JsonSerializable
-{
-    /**
-     * @var PackedBox[]
-     */
-    private array $list = [];
+class PackedBoxList implements IteratorAggregate, Countable, JsonSerializable {
 
-    private bool $isSorted = false;
+	/**
+	 * @var PackedBox[]
+	 */
+	private array $list = array();
 
-    private PackedBoxSorter $sorter;
+	private bool $isSorted = false;
 
-    public function __construct(PackedBoxSorter $sorter = null)
-    {
-        $this->sorter = $sorter ?: new DefaultPackedBoxSorter();
-    }
+	private PackedBoxSorter $sorter;
 
-    /**
-     * @return Traversable<PackedBox>
-     */
-    public function getIterator(): Traversable
-    {
-        if (!$this->isSorted) {
-            usort($this->list, [$this->sorter, 'compare']);
-            $this->isSorted = true;
-        }
+	public function __construct( PackedBoxSorter $sorter = null ) {
+		$this->sorter = $sorter ?: new DefaultPackedBoxSorter();
+	}
 
-        return new ArrayIterator($this->list);
-    }
+	/**
+	 * @return Traversable<PackedBox>
+	 */
+	public function getIterator(): Traversable {
+		if ( ! $this->isSorted ) {
+			usort( $this->list, array( $this->sorter, 'compare' ) );
+			$this->isSorted = true;
+		}
 
-    /**
-     * Number of items in list.
-     */
-    public function count(): int
-    {
-        return count($this->list);
-    }
+		return new ArrayIterator( $this->list );
+	}
 
-    public function insert(PackedBox $item): void
-    {
-        $this->list[] = $item;
-        $this->isSorted = false;
-    }
+	/**
+	 * Number of items in list.
+	 */
+	public function count(): int {
+		return count( $this->list );
+	}
 
-    /**
-     * Do a bulk insert.
-     *
-     * @internal
-     *
-     * @param PackedBox[] $boxes
-     */
-    public function insertFromArray(array $boxes): void
-    {
-        foreach ($boxes as $box) {
-            $this->insert($box);
-        }
-    }
+	public function insert( PackedBox $item ): void {
+		$this->list[]   = $item;
+		$this->isSorted = false;
+	}
 
-    /**
-     * @internal
-     */
-    public function top(): PackedBox
-    {
-        if (!$this->isSorted) {
-            usort($this->list, [$this->sorter, 'compare']);
-            $this->isSorted = true;
-        }
+	/**
+	 * Do a bulk insert.
+	 *
+	 * @internal
+	 *
+	 * @param PackedBox[] $boxes
+	 */
+	public function insertFromArray( array $boxes ): void {
+		foreach ( $boxes as $box ) {
+			$this->insert( $box );
+		}
+	}
 
-        return reset($this->list);
-    }
+	/**
+	 * @internal
+	 */
+	public function top(): PackedBox {
+		if ( ! $this->isSorted ) {
+			usort( $this->list, array( $this->sorter, 'compare' ) );
+			$this->isSorted = true;
+		}
 
-    /**
-     * Calculate the average (mean) weight of the boxes.
-     */
-    public function getMeanWeight(): float
-    {
-        $meanWeight = 0;
+		return reset( $this->list );
+	}
 
-        foreach ($this->list as $box) {
-            $meanWeight += $box->getWeight();
-        }
+	/**
+	 * Calculate the average (mean) weight of the boxes.
+	 */
+	public function getMeanWeight(): float {
+		$meanWeight = 0;
 
-        return $meanWeight / count($this->list);
-    }
+		foreach ( $this->list as $box ) {
+			$meanWeight += $box->getWeight();
+		}
 
-    /**
-     * Calculate the average (mean) weight of the boxes.
-     */
-    public function getMeanItemWeight(): float
-    {
-        $meanWeight = 0;
+		return $meanWeight / count( $this->list );
+	}
 
-        foreach ($this->list as $box) {
-            $meanWeight += $box->getItemWeight();
-        }
+	/**
+	 * Calculate the average (mean) weight of the boxes.
+	 */
+	public function getMeanItemWeight(): float {
+		$meanWeight = 0;
 
-        return $meanWeight / count($this->list);
-    }
+		foreach ( $this->list as $box ) {
+			$meanWeight += $box->getItemWeight();
+		}
 
-    /**
-     * Calculate the variance in weight between these boxes.
-     */
-    public function getWeightVariance(): float
-    {
-        $mean = $this->getMeanWeight();
+		return $meanWeight / count( $this->list );
+	}
 
-        $weightVariance = 0;
-        foreach ($this->list as $box) {
-            $weightVariance += ($box->getWeight() - $mean) ** 2;
-        }
+	/**
+	 * Calculate the variance in weight between these boxes.
+	 */
+	public function getWeightVariance(): float {
+		$mean = $this->getMeanWeight();
 
-        return round($weightVariance / count($this->list), 1);
-    }
+		$weightVariance = 0;
+		foreach ( $this->list as $box ) {
+			$weightVariance += ( $box->getWeight() - $mean ) ** 2;
+		}
 
-    /**
-     * Get volume utilisation of the set of packed boxes.
-     */
-    public function getVolumeUtilisation(): float
-    {
-        $itemVolume = 0;
-        $boxVolume = 0;
+		return round( $weightVariance / count( $this->list ), 1 );
+	}
 
-        foreach ($this as $box) {
-            $boxVolume += $box->getInnerVolume();
+	/**
+	 * Get volume utilisation of the set of packed boxes.
+	 */
+	public function getVolumeUtilisation(): float {
+		$itemVolume = 0;
+		$boxVolume  = 0;
 
-            foreach ($box->getItems() as $item) {
-                $itemVolume += ($item->getItem()->getWidth() * $item->getItem()->getLength() * $item->getItem()->getDepth());
-            }
-        }
+		foreach ( $this as $box ) {
+			$boxVolume += $box->getInnerVolume();
 
-        return round($itemVolume / $boxVolume * 100, 1);
-    }
+			foreach ( $box->getItems() as $item ) {
+				$itemVolume += ( $item->getItem()->getWidth() * $item->getItem()->getLength() * $item->getItem()->getDepth() );
+			}
+		}
 
-    #[ReturnTypeWillChange]
-    public function jsonSerialize()/* : mixed */
-    {
-        return $this->list;
-    }
+		return round( $itemVolume / $boxVolume * 100, 1 );
+	}
+
+	#[ReturnTypeWillChange]
+	public function jsonSerialize() {
+		/* : mixed */
+		return $this->list;
+	}
 }
