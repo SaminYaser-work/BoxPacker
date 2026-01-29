@@ -8,9 +8,7 @@ declare(strict_types=1);
 
 namespace DVDoug\BoxPacker;
 
-use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
+
 
 use function array_map;
 use function count;
@@ -21,12 +19,8 @@ use function usort;
 /**
  * Actual packer.
  */
-class VolumePacker implements LoggerAwareInterface
+class VolumePacker
 {
-    /**
-     * The logger instance.
-     */
-    protected LoggerInterface $logger;
 
     /**
      * Box to pack items into.
@@ -59,21 +53,9 @@ class VolumePacker implements LoggerAwareInterface
         $this->box = $box;
         $this->items = clone $items;
 
-        $this->logger = new NullLogger();
-
         $this->hasConstrainedItems = $items->hasConstrainedItems();
 
         $this->layerPacker = new LayerPacker($this->box);
-        $this->layerPacker->setLogger($this->logger);
-    }
-
-    /**
-     * Sets a logger.
-     */
-    public function setLogger(LoggerInterface $logger): void
-    {
-        $this->logger = $logger;
-        $this->layerPacker->setLogger($logger);
     }
 
     public function packAcrossWidthOnly(): void
@@ -106,8 +88,6 @@ class VolumePacker implements LoggerAwareInterface
      */
     public function pack(): PackedBox
     {
-        $this->logger->debug("[EVALUATING BOX] {$this->box->getReference()}", ['box' => $this->box]);
-
         $rotationsToTest = [false];
         if (!$this->packAcrossWidthOnly) {
             $rotationsToTest[] = true;
@@ -143,7 +123,6 @@ class VolumePacker implements LoggerAwareInterface
      */
     private function packRotation(int $boxWidth, int $boxLength): PackedBox
     {
-        $this->logger->debug("[EVALUATING ROTATION] {$this->box->getReference()}", ['width' => $boxWidth, 'length' => $boxLength]);
         $this->layerPacker->setBoxIsRotated($this->box->getInnerWidth() !== $boxWidth);
 
         /** @var PackedLayer[] $layers */

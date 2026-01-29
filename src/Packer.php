@@ -8,10 +8,6 @@ declare(strict_types=1);
 
 namespace DVDoug\BoxPacker;
 
-use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerInterface;
-use Psr\Log\LogLevel;
-use Psr\Log\NullLogger;
 use SplObjectStorage;
 
 use function count;
@@ -22,9 +18,8 @@ use const PHP_INT_MAX;
 /**
  * Actual packer.
  */
-class Packer implements LoggerAwareInterface
+class Packer
 {
-    private LoggerInterface $logger;
 
     protected int $maxBoxesToBalanceWeight = 12;
 
@@ -47,13 +42,6 @@ class Packer implements LoggerAwareInterface
         $this->boxes = new BoxList();
         $this->boxQuantitiesAvailable = new SplObjectStorage();
         $this->packedBoxSorter = new DefaultPackedBoxSorter();
-
-        $this->logger = new NullLogger();
-    }
-
-    public function setLogger(LoggerInterface $logger): void
-    {
-        $this->logger = $logger;
     }
 
     /**
@@ -62,7 +50,6 @@ class Packer implements LoggerAwareInterface
     public function addItem(Item $item, int $qty = 1): void
     {
         $this->items->insert($item, $qty);
-        $this->logger->log(LogLevel::INFO, "added {$qty} x {$item->getDescription()}", ['item' => $item]);
     }
 
     /**
@@ -88,7 +75,6 @@ class Packer implements LoggerAwareInterface
     {
         $this->boxes->insert($box);
         $this->setBoxQuantity($box, $box instanceof LimitedSupplyBox ? $box->getQuantityAvailable() : PHP_INT_MAX);
-        $this->logger->log(LogLevel::INFO, "added box {$box->getReference()}", ['box' => $box]);
     }
 
     /**
@@ -141,18 +127,13 @@ class Packer implements LoggerAwareInterface
      */
     public function pack(): PackedBoxList
     {
-        $this->logger->log(LogLevel::INFO, '[PACKING STARTED]');
-
         $packedBoxes = $this->doBasicPacking();
 
         // If we have multiple boxes, try and optimise/even-out weight distribution
         if (!$this->beStrictAboutItemOrdering && $packedBoxes->count() > 1 && $packedBoxes->count() <= $this->maxBoxesToBalanceWeight) {
             $redistributor = new WeightRedistributor($this->boxes, $this->packedBoxSorter, $this->boxQuantitiesAvailable);
-            $redistributor->setLogger($this->logger);
             $packedBoxes = $redistributor->redistributeWeight($packedBoxes);
         }
-
-        $this->logger->log(LogLevel::INFO, "[PACKING COMPLETED], {$packedBoxes->count()} boxes");
 
         return $packedBoxes;
     }
@@ -171,7 +152,6 @@ class Packer implements LoggerAwareInterface
             // Loop through boxes starting with smallest, see what happens
             foreach ($this->getBoxList($enforceSingleBox) as $box) {
                 $volumePacker = new VolumePacker($box, $this->items);
-                $volumePacker->setLogger($this->logger);
                 $volumePacker->beStrictAboutItemOrdering($this->beStrictAboutItemOrdering);
                 $packedBox = $volumePacker->pack();
                 if ($packedBox->getItems()->count()) {
@@ -179,7 +159,6 @@ class Packer implements LoggerAwareInterface
 
                     // Have we found a single box that contains everything?
                     if ($packedBox->getItems()->count() === $this->items->count()) {
-                        $this->logger->log(LogLevel::DEBUG, "Single box found for remaining {$this->items->count()} items");
                         break;
                     }
                 }
@@ -197,7 +176,6 @@ class Packer implements LoggerAwareInterface
             } elseif (!$enforceSingleBox) {
                 throw new NoBoxesAvailableException("No boxes could be found for item '{$this->items->top()->getDescription()}'", $this->items->top());
             } else {
-                $this->logger->log(LogLevel::INFO, "{$this->items->count()} unpackable items found");
                 break;
             }
         }
@@ -214,12 +192,10 @@ class Packer implements LoggerAwareInterface
      */
     protected function getBoxList(bool $enforceSingleBox = false): iterable
     {
-        $this->logger->log(LogLevel::INFO, 'Determining box search pattern', ['enforceSingleBox' => $enforceSingleBox]);
         $itemVolume = 0;
         foreach ($this->items as $item) {
             $itemVolume += $item->getWidth() * $item->getLength() * $item->getDepth();
         }
-        $this->logger->log(LogLevel::DEBUG, 'Item volume', ['itemVolume' => $itemVolume]);
 
         $preferredBoxes = [];
         $otherBoxes = [];
@@ -232,8 +208,6 @@ class Packer implements LoggerAwareInterface
                 }
             }
         }
-
-        $this->logger->log(LogLevel::INFO, 'Box search pattern complete', ['preferredBoxCount' => count($preferredBoxes), 'otherBoxCount' => count($otherBoxes)]);
 
         return [...$preferredBoxes, ...$otherBoxes];
     }

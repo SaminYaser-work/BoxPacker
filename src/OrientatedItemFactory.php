@@ -8,9 +8,7 @@ declare(strict_types=1);
 
 namespace DVDoug\BoxPacker;
 
-use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
+
 
 use function array_filter;
 use function count;
@@ -21,9 +19,8 @@ use function usort;
  *
  * @internal
  */
-class OrientatedItemFactory implements LoggerAwareInterface
+class OrientatedItemFactory
 {
-    protected LoggerInterface $logger;
 
     protected Box $box;
 
@@ -42,12 +39,6 @@ class OrientatedItemFactory implements LoggerAwareInterface
     public function __construct(Box $box)
     {
         $this->box = $box;
-        $this->logger = new NullLogger();
-    }
-
-    public function setLogger(LoggerInterface $logger): void
-    {
-        $this->logger = $logger;
     }
 
     public function setSinglePassMode(bool $singlePassMode): void
@@ -77,23 +68,6 @@ class OrientatedItemFactory implements LoggerAwareInterface
         PackedItemList $prevPackedItemList,
         bool $considerStability
     ): ?OrientatedItem {
-        $this->logger->debug(
-            "evaluating item {$item->getDescription()} for fit",
-            [
-                'item' => $item,
-                'space' => [
-                    'widthLeft' => $widthLeft,
-                    'lengthLeft' => $lengthLeft,
-                    'depthLeft' => $depthLeft,
-                ],
-                'position' => [
-                    'x' => $x,
-                    'y' => $y,
-                    'z' => $z,
-                ],
-            ]
-        );
-
         $possibleOrientations = $this->getPossibleOrientations($item, $prevItem, $widthLeft, $lengthLeft, $depthLeft, $x, $y, $z, $prevPackedItemList);
         $usableOrientations = $considerStability ? $this->getUsableOrientations($item, $possibleOrientations) : $possibleOrientations;
 
@@ -101,10 +75,8 @@ class OrientatedItemFactory implements LoggerAwareInterface
             return null;
         }
 
-        $sorter = new OrientatedItemSorter($this, $this->singlePassMode, $widthLeft, $lengthLeft, $depthLeft, $nextItems, $rowLength, $x, $y, $z, $prevPackedItemList, $this->logger);
+        $sorter = new OrientatedItemSorter($this, $this->singlePassMode, $widthLeft, $lengthLeft, $depthLeft, $nextItems, $rowLength, $x, $y, $z, $prevPackedItemList);
         usort($usableOrientations, $sorter);
-
-        $this->logger->debug('Selected best fit orientation', ['orientation' => $usableOrientations[0]]);
 
         return $usableOrientations[0];
     }

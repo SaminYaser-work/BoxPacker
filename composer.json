@@ -26,8 +26,7 @@
     "license": "MIT",
     "require": {
         "php": "^7.4||^8.0",
-        "ext-json": "*",
-        "psr/log": "^1.0||^2.0||^3.0"
+        "ext-json": "*"
     },
     "config": {
         "preferred-install": {

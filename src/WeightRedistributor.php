@@ -8,10 +8,7 @@ declare(strict_types=1);
 
 namespace DVDoug\BoxPacker;
 
-use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerInterface;
-use Psr\Log\LogLevel;
-use Psr\Log\NullLogger;
+
 use SplObjectStorage;
 
 use function array_filter;
@@ -27,9 +24,8 @@ use function assert;
  * Actual packer.
  * @internal
  */
-class WeightRedistributor implements LoggerAwareInterface
+class WeightRedistributor
 {
-    private LoggerInterface $logger;
 
     private BoxList $boxes;
 
@@ -45,12 +41,6 @@ class WeightRedistributor implements LoggerAwareInterface
         $this->boxes = $boxList;
         $this->packedBoxSorter = $packedBoxSorter;
         $this->boxQuantitiesAvailable = $boxQuantitiesAvailable;
-        $this->logger = new NullLogger();
-    }
-
-    public function setLogger(LoggerInterface $logger): void
-    {
-        $this->logger = $logger;
     }
 
     /**
@@ -59,7 +49,6 @@ class WeightRedistributor implements LoggerAwareInterface
     public function redistributeWeight(PackedBoxList $originalBoxes): PackedBoxList
     {
         $targetWeight = $originalBoxes->getMeanItemWeight();
-        $this->logger->log(LogLevel::DEBUG, "repacking for weight distribution, weight variance {$originalBoxes->getWeightVariance()}, target weight {$targetWeight}");
 
         $boxes = iterator_to_array($originalBoxes);
 
@@ -158,7 +147,6 @@ class WeightRedistributor implements LoggerAwareInterface
     private function doVolumeRepack(iterable $items, Box $currentBox): PackedBoxList
     {
         $packer = new Packer();
-        $packer->setLogger($this->logger);
         $packer->setBoxes($this->boxes); // use the full set of boxes to allow smaller/larger for full efficiency
         foreach ($this->boxes as $box) {
             $packer->setBoxQuantity($box, $this->boxQuantitiesAvailable[$box]);
