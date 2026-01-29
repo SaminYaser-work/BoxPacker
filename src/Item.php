@@ -2,7 +2,7 @@
 /**
  * Box packing (3D bin packing, knapsack problem).
  *
- * @author Doug Wright
+ * @author Samin Yaser
  */
 declare(strict_types=1);
 
